@@ -5,9 +5,14 @@ import ApplicationServices
 /// keystrokes, or a prompt. Fall back to selection only for a deliberate shortcut.
 @MainActor
 enum DropFinder {
+  #if LOCAL_ONLY
+  static func under(_ point: CGPoint) -> URL? { nil }
+  static func selection(_ point: CGPoint) -> [URL] { [] }
+  #else
   private static func attr(_ item: AXUIElement, _ name: String) -> AnyObject? {
     var result: CFTypeRef?
-    guard AXUIElementCopyAttributeValue(item, name as CFString, &result) == .success else {
+    guard ScopedAccess.allows(item),
+      AXUIElementCopyAttributeValue(item, name as CFString, &result) == .success else {
       return nil
     }
     return result
@@ -43,22 +48,7 @@ enum DropFinder {
   }
 
   private static func lookup(_ point: CGPoint) -> AXUIElement? {
-    guard AXIsProcessTrusted(), let height = NSScreen.screens.first?.frame.maxY else { return nil }
-    let system = AXUIElementCreateSystemWide()
-    AXUIElementSetMessagingTimeout(system, 0.08)
-    var item: AXUIElement?
-    guard
-      AXUIElementCopyElementAtPosition(system, Float(point.x), Float(height - point.y), &item)
-        == .success,
-      let element = item
-    else { return nil }
-    var pid: pid_t = 0
-    guard AXUIElementGetPid(element, &pid) == .success,
-      let bundle = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
-      bundle == "com.apple.finder" || bundle == "com.apple.dock"
-    else { return nil }
-    AXUIElementSetMessagingTimeout(element, 0.08)
-    return element
+    ScopedAccess.hit(point, among: ["com.apple.dock", "com.apple.finder"])
   }
 
   static func under(_ point: CGPoint) -> URL? {
@@ -97,11 +87,11 @@ enum DropFinder {
 
   static func selection(_ point: CGPoint) -> [URL] {
     let atPointer = under(point)
-    guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" else {
-      return atPointer.map { [$0] } ?? []
-    }
+    guard let finder = NSWorkspace.shared.frontmostApplication,
+      finder.bundleIdentifier == "com.apple.finder", ScopedAccess.allows(pid: finder.processIdentifier)
+    else { return atPointer.map { [$0] } ?? [] }
     var selected = [URL]()
-    if let finder = NSWorkspace.shared.frontmostApplication {
+    do {
       let app = AXUIElementCreateApplication(finder.processIdentifier)
       AXUIElementSetMessagingTimeout(app, 0.12)
       if let raw = attr(app, kAXFocusedUIElementAttribute),
@@ -132,6 +122,7 @@ enum DropFinder {
   }
 
   private static func permittedSelection() -> [URL] {
+    guard ScopedAccess.allows(bundleID: "com.apple.finder") else { return [] }
     let descriptor = NSAppleEventDescriptor(bundleIdentifier: "com.apple.finder")
     defer { withExtendedLifetime(descriptor) {} }
     guard let target = descriptor.aeDesc,
@@ -155,4 +146,5 @@ enum DropFinder {
       return URL(fileURLWithPath: s)
     }
   }
+  #endif
 }

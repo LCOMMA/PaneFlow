@@ -1,10 +1,12 @@
 import AppKit
-import Carbon
 import CoreAudio
+#if !LOCAL_ONLY
+import Carbon
 import CoreLocation
 import CoreWLAN
 import EventKit
 import IOKit.ps
+#endif
 
 enum TrayFeature: String, CaseIterable, Identifiable {
   case clock, battery, sound, network, music
@@ -46,6 +48,7 @@ struct TrayAudioDevice: Identifiable {
   let wireless: Bool
 }
 
+#if !LOCAL_ONLY
 private enum TrayAudio {
   static let system = AudioObjectID(kAudioObjectSystemObject)
   static func key(
@@ -101,6 +104,8 @@ private enum TrayAudio {
   }
 }
 
+#endif
+
 struct TrayZone: Identifiable {
   let id: String
   let name: String
@@ -118,6 +123,28 @@ struct TrayZone: Identifiable {
   }
 }
 
+#if LOCAL_ONLY
+@MainActor final class TrayInfo: ObservableObject {
+  let battery = "", batteryDetail = "", wifi = "", wifiDetail = "", meeting = ""
+  let outputName = "", soundDetail = "", song = "", playerDetail = ""
+  let outputs: [TrayAudioDevice] = []
+  let outputID: AudioDeviceID = 0
+  let availablePlayers: [String] = []
+  let player: String? = nil
+  let wireless = false, readingAccessories = false, playing = false
+  let allowLocation = false, allowCalendar = false
+  static func clock(at date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
+  static func name(_ bundle: String) -> String { "" }
+  func read(_ feature: TrayFeature? = nil) {}
+  func erase() {}
+  func chooseOutput(_ id: AudioDeviceID) {}
+  func checkAccessory() {}
+  func requestNetworkName() {}
+  func requestMeetings() {}
+  func connect(_ id: String) {}
+  func playPause() {}
+}
+#else
 @MainActor
 final class TrayInfo: NSObject, ObservableObject, CLLocationManagerDelegate {
   @Published var battery = ""
@@ -465,3 +492,5 @@ enum TrayAccessory {
     return nil
   }
 }
+
+#endif

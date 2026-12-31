@@ -6,11 +6,12 @@ final class DropNavigator {
   private var columns: [DropColumn] = []
   private var candidate: URL?
   private var began = 0.0, outside = 0.0
+  #if !LOCAL_ONLY
   private var lastDragCount = NSPasteboard(name: .drag).changeCount
+  #endif
   private var source = [URL]()
   private var automatic = false
   private var ignored = false
-  private var token: Any?
   private var click: Any?
   private var localClick: Any?
   private var panel: DropPanel?
@@ -18,8 +19,7 @@ final class DropNavigator {
   private var changes = [DropFiles.Change]()
   private var busy = false
   private var latestTargets = [URL]()
-  private var lastHover: CGPoint?
-  private var lastKey: TimeInterval = 0
+  private var keyboardAnchor: CGPoint?
   private var generation = 0
   private let prefs = UserDefaults.standard
 
@@ -63,10 +63,23 @@ final class DropNavigator {
     return urls.filter(\.isFileURL)
   }
 
-  func finderSelection(at point: CGPoint) -> [URL] { DropFinder.selection(point) }
+  func finderSelection(at point: CGPoint) -> [URL] {
+    #if LOCAL_ONLY
+    return []
+    #else
+    return DropFinder.selection(point)
+    #endif
+  }
+
+  // Don't let a stationary pointer undo a selection made in the focused panel.
+  func usedKeyboard() { keyboardAnchor = NSEvent.mouseLocation }
 
   func tick(at point: CGPoint, dragging: Bool, force: Bool = false) {
     let now = ProcessInfo.processInfo.systemUptime
+    #if LOCAL_ONLY
+    // Only explicitly opened panels participate. Never poll the drag clipboard.
+    guard !columns.isEmpty, !dragging, !force else { return }
+    #else
     let board = NSPasteboard(name: .drag)
     if force {
       if let url = finderSelection(at: point).first, DropFiles.folder(url) { open(url, at: point) }
@@ -90,20 +103,24 @@ final class DropNavigator {
       lastDragCount = board.changeCount
       source = files(board)
     }
+    #endif
     if !columns.isEmpty {
       if let column = columns.last(where: { $0.panel.frame.contains(point) }) {
         outside = 0
-        if point != lastHover { lastKey = 0 }
-        if lastKey == 0 { column.hover(point, now: now) }
-        lastHover = point
+        if point != keyboardAnchor {
+          keyboardAnchor = nil
+          column.hover(point, now: now)
+        }
         return
       }
+      keyboardAnchor = nil
       if automatic {
         if outside == 0 { outside = now }
         if now - outside > 1.05 { dismiss() }
       }
       return
     }
+    #if !LOCAL_ONLY
     guard dragging, draggingFiles, !ignored else { return }
     guard let folder = DropFinder.under(point), DropFiles.folder(folder),
       DropFiles.canPlace(source, in: folder, copy: true)
@@ -120,6 +137,7 @@ final class DropNavigator {
       candidate = nil
       start(folder, at: point, duringDrag: true)
     }
+    #endif
   }
 
   func open(_ folder: URL, at point: CGPoint) {
@@ -131,24 +149,17 @@ final class DropNavigator {
   private func start(_ folder: URL, at point: CGPoint, duringDrag: Bool) {
     generation += 1
     outside = 0
-    lastHover = nil
-    lastKey = 0
+    keyboardAnchor = nil
     automatic = duringDrag
     add(folder, beside: nil, at: point)
-    if automatic {
-      // Observe only while a live drag is inside this transient panel.
-      token = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
-        guard let self, self.automatic, self.draggingFiles,
-          let c = self.columns.last(where: { $0.panel.frame.contains(NSEvent.mouseLocation) })
-        else { return }
-        self.lastKey = event.timestamp
-        _ = c.key(event, duringDrag: true)
-      }
-    }
+    // Input belongs to the key panel. A drag over our UI never authorizes
+    // forwarding keystrokes from the application that started the drag.
+    #if !LOCAL_ONLY
     click = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) {
       [weak self] _ in
       self?.dismiss()
     }
+    #endif
     localClick = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) {
       [weak self] event in
       if let self, !self.columns.contains(where: { $0.panel === event.window }),
@@ -231,12 +242,17 @@ final class DropNavigator {
         columns[index - 2].panel.orderFrontRegardless()
       }
     } else {
+      #if LOCAL_ONLY
+      // The picker authorized this subtree, not the parent of the first column.
+      dismiss()
+      #else
       let r = column.panel.frame
       let directory = column.url.deletingLastPathComponent()
       guard directory.path != column.url.path else { return }
       columns.forEach { $0.hide() }
       columns.removeAll()
       add(directory, beside: nil, at: CGPoint(x: r.minX - 12, y: r.maxY - 90))
+      #endif
     }
   }
 
@@ -274,8 +290,8 @@ final class DropNavigator {
     source = []
     quickLook?.orderOut(nil)
     quickLook = nil
-    for monitor in [token, click, localClick].compactMap({ $0 }) { NSEvent.removeMonitor(monitor) }
-    token = nil
+    for monitor in [click, localClick].compactMap({ $0 }) { NSEvent.removeMonitor(monitor) }
+    keyboardAnchor = nil
     click = nil
     localClick = nil
     columns.forEach { $0.hide() }
@@ -286,7 +302,14 @@ final class DropNavigator {
     guard !busy else { return [] }
     let urls = files(info.draggingPasteboard)
     let allowed = info.draggingSourceOperationMask
-    let preferCopy = NSEvent.modifierFlags.contains(.option) || !allowed.contains(.move)
+    #if LOCAL_ONLY
+    // A manual drop into the sandboxed browser may only create a copy.
+    guard allowed.contains(.copy) else { return [] }
+    let preferCopy = true
+    #else
+    // Respect the drag source's operation mask and the current local drag event.
+    let preferCopy = NSApp.currentEvent?.modifierFlags.contains(.option) == true || !allowed.contains(.move)
+    #endif
     let copy = preferCopy && allowed.contains(.copy)
     guard copy || allowed.contains(.move), DropFiles.canPlace(urls, in: folder, copy: copy) else {
       return []

@@ -87,6 +87,10 @@ struct FirstLayout: View {
           }.labelsHidden().pickerStyle(.segmented).frame(width: 123)
         }
         board
+        #if LOCAL_ONLY
+        Text(PF("沙盒版仅预览布局，不移动其他应用的窗口。", "Local previews layouts without moving other apps’ windows."))
+          .font(.callout).foregroundStyle(.secondary)
+        #else
         Text(
           PF(
             "拖动中间的分隔线预览。点「套用」后才会排列前面的 \(count) 个窗口，可从菜单栏撤销。",
@@ -94,7 +98,9 @@ struct FirstLayout: View {
           )
         )
         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        #endif
         HStack {
+          #if !LOCAL_ONLY
           if app.trusted {
             Button(PF("套用到窗口", "Apply to windows")) {
               arrange.quick(count, ratio: Double(percent) / 100)
@@ -103,11 +109,12 @@ struct FirstLayout: View {
               Button(PF("撤销布局", "Undo layout")) { arrange.undo() }
             }
           } else {
-            Button(PF("允许辅助功能…", "Allow Accessibility…")) { app.request() }.buttonStyle(
+            Button(PF("选择应用…", "Choose apps…")) { app.request() }.buttonStyle(
               .borderedProminent)
             Text(PF("预览无需授权", "No access needed for preview")).font(.caption).foregroundStyle(
               .secondary)
           }
+          #endif
           Spacer()
           Button(PF("对半分", "50 / 50")) { percent = 50 }
         }

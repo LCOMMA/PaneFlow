@@ -1,6 +1,5 @@
 "CFBundleDisplayName" = "浮光 PaneFlow";
 "NSAccessibilityUsageDescription" = "用于排列你选择的窗口，并操作访达、程序坞与菜单栏中的可访问项目。";
-"NSInputMonitoringUsageDescription" = "用于在其他应用处于前台时识别你设置的快捷键和指针手势。";
 "NSScreenCaptureUsageDescription" = "用于可选的窗口缩略图和菜单栏原图标。静态图像在本机处理。";
 "NSAppleEventsUsageDescription" = "用于读取访达中的所选项目，用 Pages、Numbers 或 Keynote 导出副本，以及在你连接 Music 或 Spotify 后读取和控制播放状态。";
 "NSCalendarsFullAccessUsageDescription" = "用于在时钟卡片中显示下一项日程。浮光只读取日程，不修改日历。";

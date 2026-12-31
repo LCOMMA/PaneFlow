@@ -54,7 +54,12 @@ final class FlowAction: NSMenuItem {
   private var timer: Timer?
   private var monitors: [Any] = []
   private var down = false, dragging = false
-  private var held = false, pressedAt = 0.0, tappedAt = 0.0
+  #if !LOCAL_ONLY
+  private let actionShortcut = ActionShortcut()
+  #endif
+  @Published var shortcutUnavailable = false
+  @Published var targetIDs = WindowScope.targets()
+  @Published var grantedTargets = Set<String>()
   private var lastPermission = 0.0
   private var resumeAt: Date?
   private var d: UserDefaults { .standard }
@@ -114,21 +119,23 @@ final class FlowAction: NSMenuItem {
     NSApp.mainMenu = root
   }
   private func configureRuntime() {
+    engine.onAccessRequest = { [weak self] in self?.request() }
     arrange.notice = { [weak self] message in self?.notice(message) }
     login = SMAppService.mainApp.status == .enabled
     NotificationCenter.default.addObserver(
       self, selector: #selector(screensChanged(_:)),
       name: NSApplication.didChangeScreenParametersNotification, object: nil)
-    layoutSync.start()
+    if !WindowScope.isLocal { layoutSync.start() }
     syncPermission()
     reload()
-    let t = Timer(timeInterval: 0.115, repeats: true) { [weak self] _ in
+    let t = Timer(timeInterval: WindowScope.isLocal ? 1.0 : 0.115, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated { self?.tick() }
     }
     t.tolerance = 0.02
     RunLoop.main.add(t, forMode: .common)
     timer = t
-    if !d.bool(forKey: "welcomed") {
+    if !d.bool(forKey: "welcomed") || !d.bool(forKey: "hasShownScope.v1") {
+      d.set(true, forKey: "hasShownScope.v1")
       showSettings(0)
       d.set(true, forKey: "welcomed")
     }
@@ -155,14 +162,31 @@ final class FlowAction: NSMenuItem {
       self, name: NSApplication.didChangeScreenParametersNotification, object: nil)
     removeMonitors()
     shelf.restart(true)
+    #if !LOCAL_ONLY
     tray.pause(true)
     dock.dismiss()
+    #endif
     arrange.cancel()
     drop.dismiss()
   }
   func application(_ sender: NSApplication, open urls: [URL]) {
-    let files = urls.filter(\.isFileURL)
-    if let first = files.first, DropFiles.folder(first) {
+    guard !urls.isEmpty, urls.count <= 512, urls.allSatisfy({ $0.isFileURL && ($0.host ?? "").isEmpty }) else { return }
+    #if LOCAL_ONLY
+    // Unlike the native picker, Open With requests may come from other apps.
+    guard NSApp.modalWindow == nil else { return }
+    let alert = NSAlert()
+    alert.messageText = PF("在 PaneFlow Local 打开所选项目？", "Open these items in PaneFlow Local?")
+    alert.informativeText = PF("来自外部的打开请求，共 \(urls.count) 项。首项为 ", "External request for \(urls.count) item(s). First item is ") + String(urls[0].lastPathComponent.prefix(100))
+    alert.addButton(withTitle: PF("取消", "Cancel"))
+    alert.addButton(withTitle: PF("打开", "Open"))
+    guard alert.runModal() == .alertSecondButtonReturn else { return }
+    for url in urls {
+      guard let metadata = try? url.resourceValues(forKeys: [.isSymbolicLinkKey, .isAliasFileKey, .isPackageKey]),
+        metadata.isSymbolicLink != true, metadata.isAliasFile != true, metadata.isPackage != true else { return }
+    }
+    #endif
+    let files = urls
+    if let first = files.first, files.count == 1, DropFiles.folder(first) {
       drop.open(first, at: NSEvent.mouseLocation)
     } else if !files.isEmpty {
       FileEditor.shared.open(files)
@@ -201,11 +225,16 @@ final class FlowAction: NSMenuItem {
   }
   func reload() {
     updateIcon()
+    #if !LOCAL_ONLY
     tray.pause(paused || !d.bool(forKey: "trayOn"))
+    updateShortcut()
+    #endif
     shelf.restart(paused)
     if paused || !d.bool(forKey: "tilesOn") { arrange.cancel() }
     if paused || !d.bool(forKey: "dropOn") { drop.dismiss() }
+    #if !LOCAL_ONLY
     if paused || !d.bool(forKey: "dockOn") { dock.dismiss() }
+    #endif
   }
   func pause() {
     resumeAt = nil
@@ -218,10 +247,8 @@ final class FlowAction: NSMenuItem {
     } else {
       syncPermission()
       addMonitors()
-      layoutSync.start()
+      if !WindowScope.isLocal { layoutSync.start() }
     }
-    tappedAt = 0
-    held = false
     dragging = false
     down = false
     reload()
@@ -236,8 +263,10 @@ final class FlowAction: NSMenuItem {
       menu.addItem(item)
     }
     row(PF("浮光 · 设置…", "PaneFlow Settings…"), "slider.horizontal.3") { self.showSettings(0) }
+    #if !LOCAL_ONLY
     row(PF("智能布局…", "Smart layouts…"), "display.2") { self.showSettings(8) }
-    if !trusted { row(PF("允许辅助功能…", "Allow Accessibility…"), "key") { self.request() } }
+    row(PF("选择可控制的应用…", "Window permissions…"), "lock.shield") { self.request() }
+    #endif
     menu.addItem(.separator())
     row(PF("编辑文件…", "Edit files…"), "wand.and.stars") { self.pick() }
     row(PF("浏览文件夹…", "Browse a folder…"), "folder") { self.pick(true) }
@@ -264,7 +293,7 @@ final class FlowAction: NSMenuItem {
     if drop.canUndo {
       row(PF("撤销文件投放", "Undo file drop"), "arrow.uturn.backward") { self.drop.undoLast() }
     }
-    if !paused {
+    if !WindowScope.isLocal && trusted && !paused {
       menu.addItem(.separator())
       row(PF("智能排列窗口", "Arrange by activity"), "wand.and.stars") {
         self.sceneDirector.run(arrange: self.arrange)
@@ -331,8 +360,7 @@ final class FlowAction: NSMenuItem {
     settings?.makeKeyAndOrderFront(nil)
   }
   func request() {
-    engine.requestAccess()
-    if !engine.trusted { openPrivacy("Accessibility") }
+    showSettings(7)
   }
   func openPrivacy(_ kind: String) {
     if let u = URL(
@@ -350,8 +378,30 @@ final class FlowAction: NSMenuItem {
     } catch { notice(error.localizedDescription) }
     login = SMAppService.mainApp.status == .enabled
   }
+  func clearScreenPreviews() {
+    #if !LOCAL_ONLY
+    dock.dismiss()
+    tray.dismiss()
+    #endif
+  }
+  func refreshScope() {
+    let selected = WindowScope.targets()
+    if selected != targetIDs { targetIDs = selected }
+    syncPermission()
+  }
   private func syncPermission() {
-    let access = engine.trusted
+    #if !LOCAL_ONLY
+    let allowed = Set(targetIDs.filter { ScopedAccess.allows(bundleID: $0) })
+    if !grantedTargets.isSubset(of: allowed) {
+      dock.dismiss()
+      drop.dismiss()
+      tray.dismiss()
+      arrange.dissolve()
+      down = false
+      dragging = false
+    }
+    if grantedTargets != allowed { grantedTargets = allowed }
+    let access = !allowed.isEmpty
     if trusted != access {
       trusted = access
       removeMonitors()
@@ -371,31 +421,38 @@ final class FlowAction: NSMenuItem {
         tray.dismiss()
       }
     }
+    #endif
   }
+  #if !LOCAL_ONLY
+  func updateShortcut() {
+    let choice = paused || !trusted ? 0 : d.integer(forKey: "registeredActionShortcut.v1")
+    let ok = actionShortcut.configure(choice) { [weak self] in
+      guard let self, self.trusted, !self.paused, NSApp.modalWindow == nil else { return }
+      self.invoke()
+    }
+    if shortcutUnavailable != !ok { shortcutUnavailable = !ok }
+  }
+  #endif
   private func removeMonitors() {
+    #if !LOCAL_ONLY
+    actionShortcut.stop()
+    #endif
     monitors.forEach { NSEvent.removeMonitor($0) }
     monitors.removeAll()
   }
   private func addMonitors() {
+    #if !LOCAL_ONLY
     guard !paused && trusted && monitors.isEmpty else { return }
-    let mask: NSEvent.EventTypeMask = [
-      .leftMouseDown, .leftMouseDragged, .leftMouseUp, .flagsChanged, .keyDown,
-    ]
+    updateShortcut()
     if let token = NSEvent.addGlobalMonitorForEvents(
-      matching: mask, handler: { [weak self] e in self?.handle(e) })
+      matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp],
+      handler: { [weak self] e in self?.handle(e) })
     {
       monitors.append(token)
     }
-    if let token = NSEvent.addLocalMonitorForEvents(
-      matching: [.flagsChanged, .keyDown],
-      handler: { [weak self] e in
-        self?.keys(e)
-        return e
-      })
-    {
-      monitors.append(token)
-    }
+    #endif
   }
+  #if !LOCAL_ONLY
   private func handle(_ e: NSEvent) {
     guard !paused else { return }
     let tile = d.bool(forKey: "tilesOn")
@@ -416,39 +473,8 @@ final class FlowAction: NSMenuItem {
       down = false
       dragging = false
       if tile { arrange.mouseUp(bypass: bypass) }
-    default: keys(e)
+    default: break
     }
-  }
-  private func keys(_ e: NSEvent) {
-    guard !paused else { return }
-    let shortcut = d.integer(forKey: "shortcut")
-    let flags = e.modifierFlags.intersection([.command, .option, .control, .shift])
-    let key: NSEvent.ModifierFlags = shortcut == 1 ? .control : shortcut == 2 ? .command : .option
-    if e.type == .keyDown {
-      tappedAt = 0
-      held = false
-      if shortcut == 3 && !e.isARepeat && e.keyCode == 49 && flags == [.control, .option] {
-        invoke()
-      }
-      return
-    }
-    if shortcut == 3 { return }
-    if flags == key {
-      held = true
-      pressedAt = e.timestamp
-      return
-    }
-    if held && flags.isEmpty && e.timestamp - pressedAt < 0.38 {
-      if tappedAt > 0 && e.timestamp - tappedAt < 0.42 {
-        tappedAt = 0
-        invoke()
-      } else {
-        tappedAt = e.timestamp
-      }
-    } else {
-      tappedAt = 0
-    }
-    held = false
   }
   private func invoke() {
     let p = NSEvent.mouseLocation
@@ -464,6 +490,12 @@ final class FlowAction: NSMenuItem {
         return
       }
     }
+    guard ScopedAccess.allows(bundleID: "com.apple.finder") else {
+      if d.bool(forKey: "dockOn"), ScopedAccess.allows(bundleID: "com.apple.dock") {
+        dock.tick(at: p, dragging: false, force: true)
+      }
+      return
+    }
     let files = drop.finderSelection(at: p)
     if let first = files.first {
       if DropFiles.folder(first) {
@@ -475,6 +507,7 @@ final class FlowAction: NSMenuItem {
       dock.tick(at: p, dragging: false, force: true)
     }
   }
+  #endif
   private func tick() {
     let time = ProcessInfo.processInfo.systemUptime
     if paused, let end = resumeAt, Date() >= end { pause() }
@@ -483,12 +516,14 @@ final class FlowAction: NSMenuItem {
       syncPermission()
     }
     guard !paused else { return }
+    #if !LOCAL_ONLY
     let p = NSEvent.mouseLocation
+    if d.bool(forKey: "edgeOn") { _ = shelf.tick(p) }
     let pressed = NSEvent.pressedMouseButtons & 1 == 1
     if (down || dragging) && !pressed {
       down = false
       dragging = false
-      arrange.mouseUp(bypass: NSEvent.modifierFlags.contains(.option))
+      arrange.mouseUp(bypass: false)
     }
     if time - lastAutomationCheck >= 0.9 {
       lastAutomationCheck = time
@@ -500,12 +535,16 @@ final class FlowAction: NSMenuItem {
         arrange: arrange,
         allowed: allowed && !displayProfiles.pending && time >= displayProfiles.blockedUntil)
     }
-    if d.bool(forKey: "edgeOn") { _ = shelf.tick(p) }
-    if d.bool(forKey: "trayOn") { tray.tick(at: p) }
+    if trusted && d.bool(forKey: "trayOn") { tray.tick(at: p) }
     if trusted {
       arrange.refresh(at: p)
-      if d.bool(forKey: "dropOn") { drop.tick(at: p, dragging: dragging) }
-      if d.bool(forKey: "dockOn") { dock.tick(at: p, dragging: dragging) }
+      if d.bool(forKey: "dropOn") && grantedTargets.contains("com.apple.finder") {
+        drop.tick(at: p, dragging: dragging)
+      }
+      if d.bool(forKey: "dockOn") && grantedTargets.contains("com.apple.dock") {
+        dock.tick(at: p, dragging: dragging)
+      }
     }
+    #endif
   }
 }

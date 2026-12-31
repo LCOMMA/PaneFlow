@@ -3,6 +3,9 @@ import PDFKit
 
 enum EditOffice {
   static func installed(for file: URL) -> (id: String, name: String)? {
+    #if LOCAL_ONLY
+    return nil
+    #else
     let appName: String
     switch file.pathExtension.lowercased() {
     case "key": appName = "Keynote"
@@ -16,7 +19,9 @@ enum EditOffice {
       }
     }
     return nil
+    #endif
   }
+  #if !LOCAL_ONLY
   // The application ID comes from a fixed allowlist. Both paths are passed as
   // separate argument values, so quotes and script-like filenames cannot run.
   static func generate(_ file: URL, in staging: URL, to output: URL) throws {
@@ -66,4 +71,5 @@ enum EditOffice {
           "Could not export. Set up \(app.name) first and check Automation in System Settings."))
     }
   }
+  #endif
 }

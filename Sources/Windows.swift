@@ -16,19 +16,31 @@ struct ManagedWindow: Identifiable {
 
 @MainActor
 final class WindowEngine {
-  var trusted: Bool { AXIsProcessTrusted() }
+  var trusted: Bool { ScopedAccess.trusted }
+  var onAccessRequest: (() -> Void)?
+  func requestAccess() { onAccessRequest?() }
 
-  /// This is the only method which can present a permission prompt.
-  func requestAccess() {
-    let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-    _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
-  }
-
+  #if LOCAL_ONLY
+  func retireClosedWindows(_ now: TimeInterval) {}
+  func list(includeMinimized: Bool = true) -> [ManagedWindow] { [] }
+  func dockWindows(of app: NSRunningApplication, includeMinimized: Bool, dragging: Bool)
+    -> [ManagedWindow] { [] }
+  func hasFocus(in group: [ManagedWindow]) -> Bool { false }
+  func focused() -> ManagedWindow? { nil }
+  func at(_ point: CGPoint, titleBarHeight: CGFloat) -> ManagedWindow? { nil }
+  func currentFrame(_ w: ManagedWindow) -> CGRect? { nil }
+  func isMinimized(_ w: ManagedWindow) -> Bool? { nil }
+  @discardableResult func setMinimized(_ w: ManagedWindow, _ minimized: Bool) -> Bool { false }
+  func canArrange(_ w: ManagedWindow) -> Bool { false }
+  @discardableResult func place(_ w: ManagedWindow, in rect: CGRect, focus: Bool = false) -> Bool { false }
+  func focus(_ w: ManagedWindow) {}
+  func raise(_ w: ManagedWindow) {}
+  @discardableResult func closeWindow(_ w: ManagedWindow) -> Bool { false }
+  #else
   private struct Surface {
     let pid: pid_t
     let number: CGWindowID
     let bounds: CGRect
-    let title: String?
     let order: Int
   }
 
@@ -55,15 +67,15 @@ final class WindowEngine {
         let rect = CGRect(dictionaryRepresentation: bounds as CFDictionary),
         rect.width > 1, rect.height > 1
       else { return nil }
-      return Surface(
-        pid: pid, number: number, bounds: rect,
-        title: row[kCGWindowName as String] as? String, order: i)
+      // Keep occluders for hit testing, without reading any window title.
+      return Surface(pid: pid, number: number, bounds: rect, order: i)
     }
   }
 
   private func read(_ element: AXUIElement, _ key: String) -> CFTypeRef? {
     var value: CFTypeRef?
-    guard AXUIElementCopyAttributeValue(element, key as CFString, &value) == .success else {
+    guard ScopedAccess.allows(element),
+      AXUIElementCopyAttributeValue(element, key as CFString, &value) == .success else {
       return nil
     }
     return value
@@ -71,7 +83,8 @@ final class WindowEngine {
 
   private func values(_ element: AXUIElement, _ keys: [String]) -> [AnyObject]? {
     var raw: CFArray?
-    guard AXUIElementCopyMultipleAttributeValues(element, keys as CFArray, [], &raw) == .success,
+    guard ScopedAccess.allows(element),
+      AXUIElementCopyMultipleAttributeValues(element, keys as CFArray, [], &raw) == .success,
       let result = raw as? [AnyObject], result.count == keys.count
     else { return nil }
     return result
@@ -116,10 +129,8 @@ final class WindowEngine {
       staleChecks = Array(identities.keys)
     }
     guard let w = staleChecks.popLast(), identities[w] != nil else { return }
-    var pid: pid_t = 0
     var value: CFTypeRef?
-    if AXUIElementGetPid(w, &pid) == .invalidUIElement
-      || NSRunningApplication(processIdentifier: pid) == nil
+    if !ScopedAccess.allows(w)
       || AXUIElementCopyAttributeValue(w, kAXRoleAttribute as CFString, &value) == .invalidUIElement
     {
       identities.removeValue(forKey: w)
@@ -133,7 +144,7 @@ final class WindowEngine {
     let pid = app.processIdentifier
     guard pid > 0, pid != getpid(), app.activationPolicy == .regular,
       !app.isTerminated, allowOffscreen || !app.isHidden,
-      allowOffscreen || includeMinimized || !visible.isEmpty
+      allowOffscreen || includeMinimized || !visible.isEmpty, ScopedAccess.allows(pid: pid)
     else { return [] }
     let ax = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(ax, 0.16)
@@ -145,12 +156,13 @@ final class WindowEngine {
       app.icon ?? NSImage(systemSymbolName: "macwindow", accessibilityDescription: nil) ?? NSImage()
     let keys = [
       kAXPositionAttribute, kAXSizeAttribute, kAXRoleAttribute, kAXSubroleAttribute,
-      kAXMinimizedAttribute, "AXFullScreen", kAXTitleAttribute,
+      kAXMinimizedAttribute, "AXFullScreen",
     ]
     var remaining = visible
     var result = [(Int, ManagedWindow)]()
     var seen = Set<AXUIElement>()
     for w in list where seen.insert(w).inserted {
+      guard ScopedAccess.allows(w, expectedPID: pid) else { continue }
       AXUIElementSetMessagingTimeout(w, 0.16)
       guard let a = values(w, keys), let bounds = geometry(a),
         a[2] as? String == kAXWindowRole,
@@ -159,13 +171,13 @@ final class WindowEngine {
       else { continue }
       let minimized = a[4] as? Bool ?? false
       guard !minimized || includeMinimized else { continue }
-      let title = (a[6] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+      // AX and WindowServer both enumerate front to back. Keep a local ordinal
+      // instead of querying document, tab or window titles to disambiguate.
+      let label = "\(appName) · \(result.count + 1)"
       var match: Surface?
       if !minimized {
         let matches = remaining.filter { close($0.bounds, bounds, tolerance: 4) }
-        if let surface = matches.first(where: { !title.isEmpty && $0.title == title })
-          ?? matches.first
-        {
+        if let surface = matches.first {
           match = surface
           remaining.removeAll { $0.number == surface.number }
         } else if !allowOffscreen {
@@ -176,7 +188,7 @@ final class WindowEngine {
       identities[w] = id
       let item = ManagedWindow(
         id: id, pid: pid, appName: appName,
-        title: title.isEmpty ? appName : title, icon: icon,
+        title: label, icon: icon,
         frame: flip(bounds), element: w, minimized: minimized,
         number: match?.number)
       result.append((match?.order ?? Int.max, item))
@@ -215,7 +227,7 @@ final class WindowEngine {
   func dockWindows(of app: NSRunningApplication, includeMinimized: Bool, dragging: Bool)
     -> [ManagedWindow]
   {
-    guard trusted else { return [] }
+    guard trusted, ScopedAccess.allows(pid: app.processIdentifier) else { return [] }
     return windows(
       in: app, visible: surfaces().filter { $0.pid == app.processIdentifier },
       includeMinimized: includeMinimized, allowOffscreen: !dragging
@@ -224,12 +236,15 @@ final class WindowEngine {
   }
 
   private func focusTarget(in app: NSRunningApplication) -> AXUIElement? {
+    guard ScopedAccess.allows(pid: app.processIdentifier) else { return nil }
     let ax = AXUIElementCreateApplication(app.processIdentifier)
     AXUIElementSetMessagingTimeout(ax, 0.16)
     guard let target = read(ax, kAXFocusedWindowAttribute) ?? read(ax, kAXMainWindowAttribute),
       CFGetTypeID(target) == AXUIElementGetTypeID()
     else { return nil }
-    return (target as! AXUIElement)
+    let window = target as! AXUIElement
+    guard ScopedAccess.allows(window, expectedPID: app.processIdentifier) else { return nil }
+    return window
   }
 
   /// The divider already has a group and will independently verify its
@@ -272,9 +287,7 @@ final class WindowEngine {
   }
 
   private func permitted(_ w: ManagedWindow, allowFullScreen: Bool = false) -> Bool {
-    var pid: pid_t = 0
-    guard trusted, w.pid != getpid(), w.pid > 0,
-      AXUIElementGetPid(w.element, &pid) == .success, pid == w.pid,
+    guard trusted, ScopedAccess.allows(w.element, expectedPID: w.pid),
       read(w.element, kAXRoleAttribute) as? String == kAXWindowRole,
       allowFullScreen || read(w.element, "AXFullScreen") as? Bool != true
     else { return false }
@@ -297,9 +310,7 @@ final class WindowEngine {
   func setMinimized(_ w: ManagedWindow, _ minimized: Bool) -> Bool {
     guard permitted(w) else { return false }
     if read(w.element, kAXMinimizedAttribute) as? Bool == minimized { return true }
-    return AXUIElementSetAttributeValue(
-      w.element, kAXMinimizedAttribute as CFString,
-      minimized ? kCFBooleanTrue : kCFBooleanFalse) == .success
+    return set(w, kAXMinimizedAttribute as CFString, minimized ? kCFBooleanTrue : kCFBooleanFalse)
   }
 
   func canArrange(_ w: ManagedWindow) -> Bool {
@@ -308,8 +319,14 @@ final class WindowEngine {
   }
   private func writable(_ w: ManagedWindow, _ name: String) -> Bool {
     var flag = DarwinBoolean(false)
-    return AXUIElementIsAttributeSettable(w.element, name as CFString, &flag) == .success
+    return ScopedAccess.allows(w.element, expectedPID: w.pid)
+      && AXUIElementIsAttributeSettable(w.element, name as CFString, &flag) == .success
       && flag.boolValue
+  }
+
+  @discardableResult private func set(_ w: ManagedWindow, _ key: CFString, _ value: CFTypeRef) -> Bool {
+    guard ScopedAccess.allows(w.element, expectedPID: w.pid) else { return false }
+    return AXUIElementSetAttributeValue(w.element, key, value) == .success
   }
 
   @discardableResult
@@ -336,12 +353,12 @@ final class WindowEngine {
     let position = kAXPositionAttribute as CFString
     let dimension = kAXSizeAttribute as CFString
     if resize && (size.width < old.width || size.height < old.height) {
-      AXUIElementSetAttributeValue(w.element, dimension, sizeValue)
+      set(w, dimension, sizeValue)
     }
-    AXUIElementSetAttributeValue(w.element, position, positionValue)
-    if resize { AXUIElementSetAttributeValue(w.element, dimension, sizeValue) }
+    set(w, position, positionValue)
+    if resize { set(w, dimension, sizeValue) }
     if let actual = currentFrame(w), !close(actual, rect) {
-      AXUIElementSetAttributeValue(w.element, position, positionValue)
+      set(w, position, positionValue)
     }
     if focus { self.focus(w) }
     guard let actual = currentFrame(w) else { return false }
@@ -354,8 +371,14 @@ final class WindowEngine {
     else { return }
     if app.isHidden { app.unhide() }
     if read(w.element, kAXMinimizedAttribute) as? Bool == true && !setMinimized(w, false) { return }
-    AXUIElementSetAttributeValue(w.element, kAXMainAttribute as CFString, kCFBooleanTrue)
+    set(w, kAXMainAttribute as CFString, kCFBooleanTrue)
+    guard ScopedAccess.allows(w.element, expectedPID: w.pid) else { return }
     app.activate(options: [])
+    raise(w)
+  }
+
+  func raise(_ w: ManagedWindow) {
+    guard ScopedAccess.allows(w.element, expectedPID: w.pid) else { return }
     AXUIElementPerformAction(w.element, kAXRaiseAction as CFString)
   }
 
@@ -365,6 +388,9 @@ final class WindowEngine {
       let button = read(w.element, kAXCloseButtonAttribute),
       CFGetTypeID(button) == AXUIElementGetTypeID()
     else { return false }
-    return AXUIElementPerformAction(button as! AXUIElement, kAXPressAction as CFString) == .success
+    let target = button as! AXUIElement
+    guard ScopedAccess.allows(target, expectedPID: w.pid) else { return false }
+    return AXUIElementPerformAction(target, kAXPressAction as CFString) == .success
   }
+  #endif
 }

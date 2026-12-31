@@ -1,6 +1,8 @@
 import AppKit
 import ApplicationServices
+#if !LOCAL_ONLY
 import ScreenCaptureKit
+#endif
 
 /// The icon's native AX element is the action target. Never synthesize a click
 /// based on a stale screen coordinate, which could invoke an unrelated item.
@@ -20,9 +22,15 @@ struct TrayEntry: Identifiable {
 }
 
 enum TraySource {
+  #if LOCAL_ONLY
+  @MainActor static func hovered(at point: CGPoint) -> (TrayFeature, CGRect)? { nil }
+  @MainActor static func entries() async -> [TrayEntry] { [] }
+  @MainActor static func iconImages(_ items: [TrayEntry], receive: @escaping (String, NSImage) -> Void) async {}
+  #else
   private static func data(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
     var value: CFTypeRef?
-    guard AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success else {
+    guard ScopedAccess.allows(element),
+      AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success else {
       return nil
     }
     return value
@@ -56,25 +64,12 @@ enum TraySource {
 
   @MainActor
   static func hovered(at point: CGPoint) -> (TrayFeature, CGRect)? {
-    guard AXIsProcessTrusted() else { return nil }
     let top = NSScreen.screens.first?.frame.maxY ?? 0
-    let sys = AXUIElementCreateSystemWide()
-    AXUIElementSetMessagingTimeout(sys, 0.07)
-    var item: AXUIElement?
-    guard
-      AXUIElementCopyElementAtPosition(sys, Float(point.x), Float(top - point.y), &item)
-        == .success,
-      let hit = item
+    guard let hit = ScopedAccess.hit(point, among: [
+      "com.apple.controlcenter", "com.apple.systemuiserver", "com.apple.ControlCenter",
+      "com.apple.SystemUIServer",
+    ]), data(hit, kAXRoleAttribute) as? String == kAXMenuBarItemRole
     else { return nil }
-    var pid: pid_t = 0
-    guard AXUIElementGetPid(hit, &pid) == .success,
-      let owner = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
-      [
-        "com.apple.controlcenter", "com.apple.systemuiserver", "com.apple.ControlCenter",
-        "com.apple.SystemUIServer",
-      ].contains(owner)
-    else { return nil }
-    AXUIElementSetMessagingTimeout(hit, 0.08)
     let text = (data(hit, kAXIdentifierAttribute) as? String ?? "") + " " + label(hit)
     guard let type = TrayFeature.recognize(text), let frame = frame(hit) else { return nil }
     return (
@@ -91,26 +86,32 @@ enum TraySource {
   }
 
   private static func extras(_ pid: pid_t) -> [Raw] {
+    guard ScopedAccess.allows(pid: pid),
+      let bundle = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier else { return [] }
+    // Third-party status labels can contain messages, account names or balances.
+    // Use the app name and an ordinal instead of reading their accessibility text.
+    let isSystem = ["com.apple.controlcenter", "com.apple.systemuiserver"].contains(bundle.lowercased())
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.09)
     guard let raw = data(app, kAXExtrasMenuBarAttribute), CFGetTypeID(raw) == AXUIElementGetTypeID()
     else { return [] }
     let bar = raw as! AXUIElement
+    guard ScopedAccess.allows(bar, expectedPID: pid) else { return [] }
     AXUIElementSetMessagingTimeout(bar, 0.09)
     guard let icons = data(bar, kAXChildrenAttribute) as? [AXUIElement] else { return [] }
-    return icons.prefix(96).compactMap { icon in
-      guard !Task.isCancelled else { return nil }
+    return icons.prefix(96).enumerated().compactMap { index, icon in
+      guard !Task.isCancelled, ScopedAccess.allows(icon, expectedPID: pid) else { return nil }
       AXUIElementSetMessagingTimeout(icon, 0.09)
       guard data(icon, kAXRoleAttribute) as? String == kAXMenuBarItemRole else { return nil }
       return Raw(
-        pid: pid, element: icon, title: label(icon),
-        hint: data(icon, kAXIdentifierAttribute) as? String ?? "", frame: frame(icon))
+        pid: pid, element: icon, title: isSystem ? label(icon) : (icons.count > 1 ? "#\(index + 1)" : ""),
+        hint: isSystem ? (data(icon, kAXIdentifierAttribute) as? String ?? "") : "", frame: frame(icon))
     }
   }
 
   @MainActor
   static func entries() async -> [TrayEntry] {
-    guard AXIsProcessTrusted() else { return [] }
+    guard ScopedAccess.trusted else { return [] }
     let metadata =
       CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
       as? [[String: Any]] ?? []
@@ -121,7 +122,7 @@ enum TraySource {
         return row[kCGWindowOwnerPID as String] as? pid_t
       })
     let apps = NSWorkspace.shared.runningApplications.filter { app in
-      app.processIdentifier != getpid() && !app.isTerminated && app.processIdentifier > 0
+      ScopedAccess.allows(pid: app.processIdentifier)
         && (owners.contains(app.processIdentifier) || app.activationPolicy != .prohibited
           || ["com.apple.controlcenter", "com.apple.systemuiserver"].contains(
             app.bundleIdentifier?.lowercased() ?? ""))
@@ -147,7 +148,8 @@ enum TraySource {
     var list = [TrayEntry]()
     var seen = Set<AXUIElement>()
     for item in raw where seen.insert(item.element).inserted {
-      guard let app = apps.first(where: { $0.processIdentifier == item.pid }), !app.isTerminated
+      guard ScopedAccess.allows(item.element, expectedPID: item.pid),
+        let app = apps.first(where: { $0.processIdentifier == item.pid }), !app.isTerminated
       else { continue }
       let system = ["com.apple.controlcenter", "com.apple.systemuiserver"].contains(
         app.bundleIdentifier?.lowercased() ?? "")
@@ -174,14 +176,15 @@ enum TraySource {
 
   @MainActor
   static func iconImages(_ items: [TrayEntry], receive: @escaping (String, NSImage) -> Void) async {
-    guard !items.isEmpty, CGPreflightScreenCaptureAccess(),
+    guard items.contains(where: { ScopedAccess.allows($0.element, expectedPID: $0.pid) }),
+      WindowScope.previewsEnabled && CGPreflightScreenCaptureAccess(),
       let content = try? await SCShareableContent.excludingDesktopWindows(
         true, onScreenWindowsOnly: true)
     else { return }
     let level = CGWindowLevelForKey(.statusWindow)
     for item in items {
       guard !Task.isCancelled else { return }
-      guard let rect = item.frame else { continue }
+      guard let rect = item.frame, ScopedAccess.allows(item.element, expectedPID: item.pid) else { continue }
       let candidates = content.windows.filter {
         $0.owningApplication?.processID == item.pid && $0.windowLayer == level
           && abs($0.frame.midX - rect.midX) < 6 && abs($0.frame.midY - rect.midY) < 6
@@ -194,12 +197,15 @@ enum TraySource {
       config.showsCursor = false
       config.ignoreShadowsSingleWindow = true
       let filter = SCContentFilter(desktopIndependentWindow: source)
-      if let image = try? await SCScreenshotManager.captureImage(
-        contentFilter: filter, configuration: config),
-        !Task.isCancelled
+      if WindowScope.previewsEnabled && CGPreflightScreenCaptureAccess(), ScopedAccess.allows(item.element, expectedPID: item.pid),
+        let image = try? await SCScreenshotManager.captureImage(
+          contentFilter: filter, configuration: config),
+        !Task.isCancelled, ScopedAccess.allows(item.element, expectedPID: item.pid),
+        WindowScope.previewsEnabled && CGPreflightScreenCaptureAccess()
       {
         receive(item.id, NSImage(cgImage: image, size: .zero))
       }
     }
   }
+  #endif
 }

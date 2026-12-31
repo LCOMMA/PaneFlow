@@ -9,6 +9,7 @@ extension FlowApp {
     // Never change persistent user preferences in diagnostic mode, even if
     // a precondition fails or a test process is killed mid-render.
     let domain = UserDefaults.argumentDomain
+    let pages = WindowScope.isLocal ? [0,2,5,6,7] : Array(0...8)
     let saved = d.volatileDomain(forName: domain)
     var temporary = saved
     for k in [
@@ -74,12 +75,12 @@ extension FlowApp {
     ]
     for (suffix, width, height, dark, withAccess) in options.prefix(extended ? 4 : 1) {
       // A view-model flag simulates permission-dependent UI. AX permissions stay untouched.
-      self.trusted = withAccess
+      self.trusted = withAccess && !WindowScope.isLocal
       for lang in ["zh-Hans", "en"] {
         temporary["language"] = lang
         d.setVolatileDomain(temporary, forName: domain)
         precondition(PF("zh-Hans", "en") == lang && !d.bool(forKey: "trayOn"))
-        for page in 0...8 {
+        for page in pages {
           autoreleasepool {
             self.pane = page
             let v = NSHostingView(
@@ -112,6 +113,6 @@ extension FlowApp {
         }
       }
     }
-    print("Shelf, clipboard, and \(extended ? 72 : 18) localized settings renders passed.")
+    print("Shelf, clipboard, and \(pages.count * (extended ? 8 : 2)) localized settings renders passed.")
   }
 }

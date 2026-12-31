@@ -67,7 +67,7 @@ extension SceneKind {
     var numbers = [UInt32]()
     var key: UInt32?
     for row in rows {
-      guard let owner = row[kCGWindowOwnerPID as String] as? pid_t, owner != getpid(),
+      guard let owner = row[kCGWindowOwnerPID as String] as? pid_t, owner != getpid(), ScopedAccess.allows(pid: owner),
         row[kCGWindowLayer as String] as? Int == 0,
         let number = row[kCGWindowNumber as String] as? UInt32,
         let raw = row[kCGWindowBounds as String] as? [String: Any],
@@ -86,7 +86,7 @@ extension SceneKind {
     if let until = pauseUntil, Date() >= until { pauseUntil = nil }
     guard allowed, automatic, pauseUntil == nil, arrange.engine.trusted,
       let front = NSWorkspace.shared.frontmostApplication, front.activationPolicy == .regular,
-      front.processIdentifier != getpid(), let bundle = front.bundleIdentifier,
+      front.processIdentifier != getpid(), ScopedAccess.allows(pid: front.processIdentifier), let bundle = front.bundleIdentifier,
       !excluded.contains(bundle), let signature = context(front.processIdentifier)
     else {
       gate.reset()
@@ -94,7 +94,7 @@ extension SceneKind {
     }
     let busy =
       arrange.isInteracting || NSEvent.pressedMouseButtons != 0
-      || !NSEvent.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty
+
     guard
       gate.ready(
         context: signature, now: uptime, delay: Double(delay),
@@ -113,7 +113,7 @@ extension SceneKind {
       if !auto { arrange.notice(message) }
     }
     guard arrange.engine.trusted else {
-      report(PF("请先在隐私设置中允许辅助功能。", "Allow Accessibility in Privacy settings first."))
+      report(PF("请先在权限与隐私中选择可控制的应用。", "Choose apps in Privacy first."))
       return
     }
     guard !arrange.isInteracting else { return }

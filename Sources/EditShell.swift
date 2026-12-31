@@ -24,7 +24,29 @@ private final class EditPanel: NSPanel {
     if session?.op == .sign { session?.clearSignature() }
   }
   func open(_ urls: [URL]) {
-    let files = urls.filter { $0.isFileURL && FileManager.default.fileExists(atPath: $0.path) }
+    let files = urls.filter { url in
+      guard url.isFileURL, FileManager.default.fileExists(atPath: url.path) else { return false }
+      #if LOCAL_ONLY
+      guard let resource = try? url.resourceValues(forKeys: [
+        .isRegularFileKey, .isSymbolicLinkKey, .isAliasFileKey,
+      ]) else { return false }
+      return resource.isRegularFile == true && resource.isSymbolicLink != true
+        && resource.isAliasFile != true
+      #else
+      return true
+      #endif
+    }
+    #if LOCAL_ONLY
+    guard files.count == urls.count else {
+      let warning = NSAlert()
+      warning.messageText = PF("请选择普通文件。", "Select regular files only.")
+      warning.informativeText = PF(
+        "请直接选择原文件，避免使用替身、链接或文件夹。",
+        "Choose the files directly, without aliases, symbolic links or folders.")
+      warning.runModal()
+      return
+    }
+    #endif
     guard !files.isEmpty else {
       NSSound.beep()
       return
@@ -117,6 +139,26 @@ private final class EditPanel: NSPanel {
   @Published var estimate: String?
   private var exporting: Task<EditDone, Error>?
   private var preparingTask: Task<Void, Never>?
+  #if LOCAL_ONLY
+  // Scoped to this selection only. No saved paths, bookmarks or silent fallback.
+  @Published private(set) var exportFolder: URL?
+  @discardableResult func chooseExportFolder() -> Bool {
+    guard !busy else { return false }
+    let panel = NSOpenPanel()
+    panel.canChooseDirectories = true
+    panel.canChooseFiles = false
+    panel.canCreateDirectories = true
+    panel.allowsMultipleSelection = false
+    panel.directoryURL = exportFolder
+    panel.prompt = PF("选择导出文件夹", "Choose export folder")
+    panel.message = PF(
+      "本次编辑的副本将保存到这里，原件不变。选择云盘目录时，副本可能被同步。",
+      "Copies from this edit go here. Originals stay unchanged. Cloud folders may sync your copies.")
+    guard panel.runModal() == .OK, let folder = panel.url, folder.isFileURL else { return false }
+    exportFolder = folder
+    return true
+  }
+  #endif
   var layout: (CGSize) -> Void = { _ in }
   var dismiss: () -> Void = {}
   init(_ files: [URL]) {
@@ -187,6 +229,9 @@ private final class EditPanel: NSPanel {
   }
   func choose(_ action: EditOp) {
     guard !busy else { return }
+    #if LOCAL_ONLY
+    guard kind.operations(files).contains(action) else { return }
+    #else
     if action == .expand {
       if let app = NSWorkspace.shared.urlForApplication(
         withBundleIdentifier: "com.apple.archiveutility")
@@ -202,6 +247,7 @@ private final class EditPanel: NSPanel {
       }
       return
     }
+    #endif
     stop()
     error = nil
     op = action
@@ -309,12 +355,21 @@ private final class EditPanel: NSPanel {
   }
   func run() {
     guard !busy, !preparing, let op else { return }
+    #if LOCAL_ONLY
+    let writesFile = op != .text && op != .copyPath
+    if writesFile && exportFolder == nil && !chooseExportFolder() {
+      if !op.options { back() }
+      return
+    }
+    let job = EditTask(files, kind, op, config, exportDirectory: exportFolder)
+    #else
+    let job = EditTask(files, kind, op, config)
+    #endif
     stop()
     busy = true
     error = nil
     let clipboardVersion = (op == .text || op == .copyPath)
       ? NSPasteboard.general.changeCount : nil
-    let job = EditTask(files, kind, op, config)
     let task = Task.detached(priority: .userInitiated) { try await job.run() }
     exporting = task
     Task {
@@ -425,6 +480,16 @@ struct EditShell: View {
         }
       }.padding(.horizontal, 7).frame(height: 26)
       Divider()
+      #if LOCAL_ONLY
+      if let folder = model.exportFolder, !model.busy, model.result == nil {
+        HStack {
+          Text(PF("导出到", "Export to")).foregroundStyle(.secondary)
+          Text(folder.lastPathComponent).lineLimit(1).truncationMode(.middle).help(folder.path)
+          Spacer()
+          Button(PF("更改…", "Change…")) { model.chooseExportFolder() }
+        }.font(.caption).padding(.horizontal, 5)
+      }
+      #endif
       if model.busy {
         VStack(spacing: 12) {
           ProgressView().controlSize(.regular)

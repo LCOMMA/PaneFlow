@@ -8,11 +8,12 @@ private final class TrayPanel: NSPanel {
   override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { false }
   override func sendEvent(_ event: NSEvent) {
-    if event.type == .keyDown && event.keyCode == 53,
-      (firstResponder as? NSTextView)?.hasMarkedText() != true
-    {
-      owner?.dismiss()
-      return
+    if event.type == .keyDown {
+      guard isKeyWindow, event.window === self else { return }
+      if event.keyCode == 53, (firstResponder as? NSTextView)?.hasMarkedText() != true {
+        owner?.dismiss()
+        return
+      }
     }
     super.sendEvent(event)
   }
@@ -60,6 +61,9 @@ final class TrayShelf: NSObject, ObservableObject {
   }
 
   func pause(_ paused: Bool) {
+    #if LOCAL_ONLY
+    self.paused = true
+    #else
     self.paused = paused
     if paused {
       dismiss()
@@ -82,6 +86,7 @@ final class TrayShelf: NSObject, ObservableObject {
       arrow = item
     }
     configure()
+    #endif
   }
 
   /// A reversible spacer only affects icons manually placed to its left.
@@ -249,6 +254,8 @@ final class TrayShelf: NSObject, ObservableObject {
   }
 
   private func open(at anchor: CGRect, card: TrayFeature? = nil, side: Int = 0, pinned hold: Bool) {
+    #if !LOCAL_ONLY
+    guard !paused else { return }
     dismiss()
     blocked = ""
     let screen =
@@ -295,11 +302,11 @@ final class TrayShelf: NSObject, ObservableObject {
     panel = p
     if hold { p.makeKeyAndOrderFront(nil) } else { p.orderFrontRegardless() }
     if card == nil { refresh() }
-    let mask: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
-    outside = NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] _ in
+    let mouseDownMask: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+    outside = NSEvent.addGlobalMonitorForEvents(matching: mouseDownMask) { [weak self] _ in
       Task { @MainActor in self?.dismiss() }
     }
-    local = NSEvent.addLocalMonitorForEvents(matching: mask) { [weak self] event in
+    local = NSEvent.addLocalMonitorForEvents(matching: mouseDownMask) { [weak self] event in
       guard let self else { return event }
       if event.window === self.panel {
         self.pin()
@@ -310,6 +317,7 @@ final class TrayShelf: NSObject, ObservableObject {
       }
       return event
     }
+    #endif
   }
 
   func refresh() {
@@ -329,8 +337,14 @@ final class TrayShelf: NSObject, ObservableObject {
   }
 
   func activate(_ entry: TrayEntry) {
-    guard AXIsProcessTrusted() else {
-      notice = PF("请先允许辅助功能。", "Allow Accessibility first.")
+    #if !LOCAL_ONLY
+    guard !paused else { return }
+    guard ScopedAccess.trusted else {
+      notice = PF("请先在「权限与隐私」选择应用。", "Choose apps in Privacy first.")
+      return
+    }
+    guard ScopedAccess.allows(pid: entry.pid) else {
+      notice = PF("未允许控制此应用。", "Control of this app is not allowed.")
       return
     }
     dismiss()
@@ -340,7 +354,8 @@ final class TrayShelf: NSObject, ObservableObject {
       configure()
     }
     DispatchQueue.main.asyncAfter(deadline: .now() + (wait ? 0.32 : 0)) { [weak self] in
-      guard let self, !self.paused, AXIsProcessTrusted() else { return }
+      guard let self, !self.paused, ScopedAccess.trusted, ScopedAccess.allows(pid: entry.pid)
+      else { return }
       var pid: pid_t = 0
       guard AXUIElementGetPid(entry.element, &pid) == .success, pid == entry.pid else {
         self.toggle()
@@ -349,7 +364,7 @@ final class TrayShelf: NSObject, ObservableObject {
       }
       AXUIElementSetMessagingTimeout(entry.element, 0.32)
       var result = AXUIElementPerformAction(entry.element, kAXPressAction as CFString)
-      if result == .actionUnsupported {
+      if result == .actionUnsupported, ScopedAccess.allows(pid: pid) {
         result = AXUIElementPerformAction(entry.element, kAXShowMenuAction as CFString)
       }
       if result != .success && result != .cannotComplete {
@@ -359,6 +374,7 @@ final class TrayShelf: NSObject, ObservableObject {
           "This item does not expose a menu. Click its icon in the menu bar.")
       }
     }
+    #endif
   }
 
   func dragHandle(end: Bool) {

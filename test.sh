@@ -30,6 +30,15 @@ run_paneflow_suite() {
         -module-cache-path "$CLANG_MODULE_CACHE_PATH" "$@" -o "$work/$key"
     run_paneflow_check "$work/$key"
 }
+/bin/bash Tests/PrivacyChecks.sh
+privacy=(Sources/WindowScope.swift Sources/ScopedAccess.swift Sources/ActionShortcut.swift Tests/PermissionTests.swift)
+run_paneflow_suite PermissionLegacyTests "${privacy[@]}"
+run_paneflow_suite PermissionLocalTests -D LOCAL_ONLY "${privacy[@]}"
+version="$(xcrun --sdk macosx --show-sdk-version)"
+major="${version%%.*}"; minor="${version#*.}"; minor="${minor%%.*}"
+if (( major > 27 || (major == 27 && minor >= 3) )); then
+    run_paneflow_suite PermissionTargetTests -D PF_TARGET_AX "${privacy[@]}"
+fi
 run_paneflow_suite GeometryTests Sources/Geometry.swift Tests/GeometryTests.swift
 run_paneflow_suite WorkspaceTests Sources/Geometry.swift Sources/Workspaces.swift Tests/WorkspaceTests.swift
 run_paneflow_suite AttractionTests Sources/Geometry.swift Sources/Attraction.swift Tests/AttractionTests.swift

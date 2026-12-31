@@ -5,14 +5,14 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f5f1">
-<meta name="description" content="浮光 PaneFlow 0.2.1 测试版是一款 Mac 菜单栏工具。按显示器恢复布局、按应用排列窗口、跨 Mac 同步布局，或连按两次 Option 就地编辑文件。下载 macOS 通用版或源代码。">
+<meta name="description" content="浮光 PaneFlow 0.2.2 测试版是原生 Mac 菜单栏工具。主版可按需排列所选应用的窗口，沙盒版 PaneFlow Local 可手动编辑文件和预览分屏。下载两种版本或源码。">
 <title>浮光 PaneFlow · Mac 桌面工具</title>
 <link rel="canonical" href="https://paneflow.primhoneydew.chatgpt.site/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://paneflow.primhoneydew.chatgpt.site/">
 <meta property="og:site_name" content="浮光 PaneFlow">
 <meta property="og:title" content="浮光 PaneFlow · Mac 窗口管理与文件编辑">
-<meta property="og:description" content="用接缝调整窗口，换屏时自动恢复布局。支持中文和英文。下载 Mac 测试版、源码，或先看三段操作教程。">
+<meta property="og:description" content="主版支持窗口拼合和智能布局。只想编辑文件？试试启用沙盒的 PaneFlow Local。支持简体中文和英文。">
 <meta property="og:image" content="https://paneflow.primhoneydew.chatgpt.site/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,7 +20,7 @@
 <meta property="og:image:alt" content="浮光 PaneFlow · 窗口自由拼合，文件就地处理。">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="浮光 PaneFlow · Mac 窗口管理与文件编辑">
-<meta name="twitter:description" content="拖动接缝，让窗口一起调整大小。支持场景排列、换屏恢复和跨 Mac 同步。0.2.1 测试版与源码可下载。">
+<meta name="twitter:description" content="浮光 PaneFlow 0.2.2 测试版，按应用选择窗口控制范围。另有无需辅助功能的 PaneFlow Local 沙盒版和源码。">
 <meta name="twitter:image" content="https://paneflow.primhoneydew.chatgpt.site/share.png">
 <meta name="twitter:image:alt" content="浮光 PaneFlow · Tile windows. Edit in place.">
 <link rel="icon" href="./Icon.png">
@@ -282,6 +282,19 @@ footer{background:var(--ink);color:#f6f3ec}
 .lockup{display:flex;align-items:center;gap:5px}.wordmark{display:block;width:145px;height:auto;aspect-ratio:713/80}
 @media(max-width:1050px){.wordmark{width:126px}}
 @media(max-width:640px){.wordmark{width:clamp(96px,30vw,128px)}.brand .lockup b{margin-right:1px}.lockup{gap:5px}}
+.intro .btns{max-width:465px}
+.intro .btns .secondary svg{width:18px;height:18px}
+.edition-note{max-width:448px;margin:13px 0 0;font-size:14px;line-height:1.55;color:#474741;overflow-wrap:anywhere}
+.watch .version-note{color:#cdccc4;max-width:760px;font-size:15px;line-height:1.6;margin:-14px 0 29px}
+.shortcut p{min-width:0;overflow-wrap:anywhere}
+@media(max-width:550px){.shortcut{flex-direction:column}.watch .version-note{margin-top:-7px}.intro .btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.intro .btns a{padding-inline:6px;gap:6px}}
+@media(max-width:380px){.intro .btns svg{display:none}.intro .btns a{font-size:14px}}
+.editions{border-top:1px solid var(--hair);padding-block:clamp(38px,5vw,68px)}
+.editions table{width:100%;table-layout:fixed;text-align:left;border-collapse:collapse;margin:24px 0 18px;font-size:1rem;line-height:1.52}
+.editions td,.editions th{padding:15px 14px 15px 0;vertical-align:top;overflow-wrap:anywhere;border-bottom:1px solid var(--hair)}
+.editions th:first-child{width:27%}.editions th{font-weight:580}.editions td,.editions p{color:var(--secondary)}.editions thead th{border-color:#85857e}
+.editions td:last-child,.editions th:last-child{padding-right:0}.editions p a{white-space:nowrap}
+@media(max-width:540px){.editions table{font-size:.9rem;line-height:1.45}.editions td,.editions th{padding:11px 7px 11px 0}.editions th:first-child{width:28%}.editions h2{font-size:1.85rem}}
 </style>
 </head>
 <body id="home">
@@ -301,22 +314,23 @@ footer{background:var(--ink);color:#f6f3ec}
 </header>
 <section class="wrap hero" id="download">
 <div class="intro">
-<div class="version"><span>0.2.1 <b lang="zh-Hans">测试版</b><b lang="en">Beta</b></span><i></i><span lang="zh-Hans">Mac 菜单栏工具</span><span lang="en">Mac menu bar utility</span></div>
+<div class="version"><span>0.2.2 <b lang="zh-Hans">测试版</b><b lang="en">Beta</b></span><i></i><span lang="zh-Hans">Mac 菜单栏工具</span><span lang="en">Mac menu bar utility</span></div>
 <h1><span lang="zh-Hans">窗口自由拼合，<br>文件就地处理。</span><span lang="en">Tile windows.<br>Edit in place.</span></h1>
-<p class="lead"><span lang="zh-Hans">把窗口拖到一起。开启<a href="#smart">智能布局</a>，换屏时自动恢复排列。在访达里选中文件，连按两次 Option，直接裁图、剪视频或给 PDF 签名。</span><span lang="en">Snap windows together. Turn on <a href="#smart">Smart layouts</a> to restore them when you switch displays. Select a file in Finder and double-tap Option to crop a photo, trim a clip or sign a PDF.</span></p>
+<p class="lead"><span lang="zh-Hans">在主版中拼合窗口，换屏时用<a href="#smart">智能布局</a>恢复排列。只想裁图、剪视频或给 PDF 签名？试试无需辅助功能的 PaneFlow Local。</span><span lang="en">Use the standard edition to tile windows and restore <a href="#smart">smart layouts</a> across displays. Just want to crop photos, trim clips or sign PDFs? Try PaneFlow Local without Accessibility access.</span></p>
 <p class="build">macOS 14+ &nbsp;·&nbsp; <span style="white-space:nowrap">Apple silicon + Intel</span></p>
 <div class="btns">
 <a class="primary" href="./PaneFlow-Mac.zip" download="PaneFlow-Mac.zip" aria-describedby="signing">
 <svg aria-hidden="true" viewBox="0 0 24 26"><path d="M17.8 0c.16 1.48-.39 3.1-1.28 4.15C15.55 5.3 14 6.12 12.53 6c-.12-1.43.49-2.97 1.35-4.01C14.84.85 16.59.04 17.8 0ZM22.65 18.84c-.49 1.39-1.09 2.58-1.8 3.57-1.38 1.95-2.88 4.04-5.02 3.35-1.01-.33-1.99-.92-3.43-.92-1.67 0-2.59.62-3.68.94-2.02.61-3.5-1.33-5-3.48C.6 17.77-.35 11.25 3.27 7.91c1.15-1.05 2.63-1.6 4.04-1.6 1.66 0 3.18 1.15 4.49 1.15 1.38 0 2.94-1.2 4.9-1.2 1.41 0 3.4.36 4.95 2.34-4.36 2.55-3.73 8.41 1 10.24Z"/></svg>
-<span lang="zh-Hans">下载 Mac 版</span><span lang="en">Get for Mac</span></a>
-<a class="secondary" href="./PaneFlow-Source.zip" download="PaneFlow-Source.zip">
-<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15L10 21"/></svg><span lang="zh-Hans">下载源码</span><span lang="en">Source code</span></a>
+<span lang="zh-Hans">下载主版</span><span lang="en">Get PaneFlow</span></a>
+<a class="secondary" href="./PaneFlow-Local-Mac.zip" download="PaneFlow-Local-Mac.zip" aria-describedby="local-note signing">
+<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg><span lang="zh-Hans">下载 Local 版</span><span lang="en">Get Local</span></a>
 </div>
+<p class="edition-note" id="local-note"><span lang="zh-Hans">Local 版开启 App 沙盒，可手动处理文件和预览分屏，不能移动其他应用的窗口。<a class="under" href="#editions">比较版本</a></span><span lang="en">Local uses App Sandbox for manual file tools and split previews. It can’t move other apps’ windows. <a class="under" href="#editions">Compare editions</a></span></p>
 <div class="notice" id="signing">
 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="8"/><path d="M10 9v5m0-9v2"/></svg>
-<p><span lang="zh-Hans">测试版尚未通过 Apple 公证，macOS 可能阻止打开。<a href="#setup">查看安装步骤</a></span><span lang="en">This beta has no Apple notarization. macOS may block it. <a href="#setup">Installation guide</a></span></p>
+<p><span lang="zh-Hans">两版均未获 Apple 公证。若系统拦截，请取消并保留系统保护。</span><span lang="en">Neither beta is notarized by Apple. If macOS blocks it, cancel and keep protections on.</span></p>
 </div>
-<div class="trust"><a href="#privacy"><svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><path d="M8 1.3 14 3.6v4.8c0 3.5-2.3 6-6 8.2-3.7-2.2-6-4.7-6-8.2V3.6Z"/><path d="m5 8.6 2.3 2.3 4-4.4"/></svg><span lang="zh-Hans">本机处理与隐私</span><span lang="en">Privacy &amp; local data</span></a><a href="https://github.com/LCOMMA/PaneFlow">GitHub · MIT ↗</a></div>
+<div class="trust"><a href="./PaneFlow-Source.zip" download="PaneFlow-Source.zip"><span lang="zh-Hans">下载源码</span><span lang="en">Source code</span></a><a href="#privacy"><svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><path d="M8 1.3 14 3.6v4.8c0 3.5-2.3 6-6 8.2-3.7-2.2-6-4.7-6-8.2V3.6Z"/><path d="m5 8.6 2.3 2.3 4-4.4"/></svg><span lang="zh-Hans">本机处理与隐私</span><span lang="en">Privacy &amp; local data</span></a><a href="https://github.com/LCOMMA/PaneFlow">GitHub · MIT</a></div>
 <p class="mobile-tip"><span lang="zh-Hans">现在可以看教程。安装时，请在 Mac 上打开本页。</span><span lang="en">Watch the guides here. Open this page on a Mac to install.</span></p>
 </div>
 <figure class="art" aria-hidden="true">
@@ -405,7 +419,8 @@ footer{background:var(--ink);color:#f6f3ec}
 </div>
 <section class="watch" id="watch">
 <div class="wrap">
-<div class="section-head"><h2><span lang="zh-Hans">看一遍，试一遍。</span><span lang="en">Three ways to get started.</span></h2><span class="kicker"><span lang="zh-Hans">操作动画示意 · 非实机录屏 · 静音</span><span lang="en">Silent animations · Not screen recordings</span></span></div>
+<div class="section-head"><h2><span lang="zh-Hans">看一遍，试一遍。</span><span lang="en">Three ways to get started.</span></h2><span class="kicker"><span lang="zh-Hans">早期主版 · 静音示意动画</span><span lang="en">Earlier standard edition · Silent animations</span></span></div>
+<p class="version-note"><span lang="zh-Hans">教程里的双按快捷键已经停用。新版请从菜单点「编辑文件…」或在「通用」里选择一个系统快捷键。</span><span lang="en">The old double-tap gesture shown in the videos has been retired. Choose Edit files… from the menu or pick a system shortcut in General.</span></p>
 <div class="walkthrough">
 <div>
 <div class="player">
@@ -422,12 +437,12 @@ footer{background:var(--ink);color:#f6f3ec}
 <button type="button" data-movie="folders" aria-controls="movie" aria-pressed="false">
 <span class="index">02</span>
 <span class="caption"><strong><span lang="zh-Hans">拖到深层文件夹</span><span lang="en">File into a subfolder</span></strong>
-<span lang="zh-Hans">在访达拖住文件，悬停展开子目录。松手移动，按住 Option 再松手可复制。</span><span lang="en">Hover over a folder to expand it. Release to move, or hold Option as you release to copy.</span></span>
+<span lang="zh-Hans">在访达拖住文件，悬停展开子目录。松手可能移动原件，想复制时请先确认复制标记。</span><span lang="en">Hover over a folder to expand it. Dropping can move originals. Check for the copy badge first.</span></span>
 <span class="play" aria-hidden="true"></span></button>
 <button type="button" data-movie="editor" aria-controls="movie" aria-pressed="false">
 <span class="index">03</span>
 <span class="caption"><strong><span lang="zh-Hans">裁剪照片，保留原件</span><span lang="en">Crop a copy</span></strong>
-<span lang="zh-Hans">选中图片，连按两次 Option，选取裁剪范围，在原图旁另存副本。</span><span lang="en">Select a picture, tap Option twice, crop the image and save a copy next to the original.</span></span>
+<span lang="zh-Hans">新版从菜单栏选择「编辑文件…」，打开图片，选取裁剪范围，再保存副本。</span><span lang="en">In the current version, choose Edit files… in the menu bar, select an image, crop and save a copy.</span></span>
 <span class="play" aria-hidden="true"></span></button>
 </div>
 </div>
@@ -437,7 +452,7 @@ footer{background:var(--ink);color:#f6f3ec}
 </section>
 <section class="wrap split smart" id="smart">
 <div>
-<span class="kicker"><span lang="zh-Hans">三项可选功能</span><span lang="en">THREE OPT-IN FEATURES</span></span>
+<span class="kicker"><span lang="zh-Hans">主版 · 三项可选功能</span><span lang="en">STANDARD · THREE OPTIONAL TOOLS</span></span>
 <h2><span lang="zh-Hans">智能布局</span><span lang="en">Smart layouts</span></h2>
 <p class="about"><span lang="zh-Hans">在家用笔记本，到办公室接上大屏，各有一套熟悉的排列。打开浮光的「设置」，在「智能布局」里按需开启。三项功能默认关闭。</span><span lang="en">Keep one layout for your laptop at home and another for the monitor at work. Open Smart layouts in PaneFlow Settings. All three features are off by default.</span></p>
 <svg class="devices" viewBox="0 0 352 182" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -488,14 +503,14 @@ footer{background:var(--ink);color:#f6f3ec}
 </div></li>
 <li><div>
 <h3><span lang="zh-Hans">在两台 Mac 间同步布局</span><span lang="en">Sync layouts across Macs</span></h3>
-<p><span lang="zh-Hans">在两台 Mac 上分别点「选择文件夹并启用」，选择 iCloud 云盘或其他同步服务中的同一个私人文件夹。布局的更改和删除会双向同步。布局不含文档或窗口标题。</span><span lang="en">Click Choose Folder and Enable on both Macs. Pick the same private folder in iCloud Drive or another sync service. Layout changes and deletions sync both ways. PaneFlow never uploads your documents or window titles.</span></p>
+<p><span lang="zh-Hans">在两台 Mac 上分别点「选择文件夹并启用」，选择 iCloud 云盘或其他同步服务中的同一个私人文件夹。布局的更改和删除会双向同步。布局不含文档或窗口标题。</span><span lang="en">Click Choose Folder and Enable on both Macs. Pick the same private folder in iCloud Drive or another sync service. Layout changes and deletions sync both ways. Layout files omit documents and window titles.</span></p>
 </div></li>
 </ol>
 </section>
 <section class="wrap topics" id="features">
 <div class="section-head">
 <h2><span lang="zh-Hans">六个工具，一个菜单栏图标。</span><span lang="en">Six tools. One menu bar icon.</span></h2>
-<span class="kicker"><span lang="zh-Hans">简体中文 / 英语</span><span lang="en">English / Simplified Chinese</span></span>
+<span class="kicker"><span lang="zh-Hans">主版 · 简体中文 / 英语</span><span lang="en">Standard · English / 简体中文</span></span>
 </div>
 <ol class="feature-set">
 <li>
@@ -522,7 +537,7 @@ footer{background:var(--ink);color:#f6f3ec}
 </svg><span class="kicker">02</span>
 </div>
 <h3><span lang="zh-Hans">访达文件投放</span><span lang="en">Folder navigation</span></h3>
-<p><span lang="zh-Hans">把文件停在目标文件夹上，等子目录展开后继续往里拖。可以按名称搜索、新建文件夹，或按住 Option 复制。放错位置就撤销上一次投放。</span><span lang="en">Hover over a folder as you drag to open the next level. Search by name, create a folder or hold Option to copy. Undo the last drop if it landed in the wrong place.</span></p>
+<p><span lang="zh-Hans">先在主版中允许访达。拖到文件夹上悬停即可展开。先点面板让它获得焦点，再输入搜索词或新建文件夹名称。来源允许复制时，可按住 Option，确认出现复制标记后再松手。</span><span lang="en">Allow Finder in the standard edition, then hover over a folder as you drag. Click the panel to focus it before typing a search or folder name. If the source supports copying, hold Option and check for the copy badge before releasing.</span></p>
 </li>
 <li>
 <div class="figure" aria-hidden="true">
@@ -534,7 +549,7 @@ footer{background:var(--ink);color:#f6f3ec}
 </svg><span class="kicker">03</span>
 </div>
 <h3><span lang="zh-Hans">就地编辑</span><span lang="en">Quick edits</span></h3>
-<p><span lang="zh-Hans">选中照片、视频、音频或 PDF，连按两次 Option。移除图片背景、截取音视频、制作 GIF，或给 PDF 签名和遮盖信息。编辑结果另存副本。</span><span lang="en">Double-tap Option on photos, videos, audio or PDFs. Remove a background, trim a recording, make a GIF, or sign and redact a PDF. Edits are saved as copies.</span></p>
+<p><span lang="zh-Hans">从菜单栏点「编辑文件…」。移除图片背景、截取音视频、制作 GIF，或给 PDF 签名和遮盖信息。分享前请检查副本。</span><span lang="en">Choose Edit files… in the menu bar. Remove a background, trim a clip, make a GIF or sign and redact a PDF. Check the result before sharing.</span></p>
 </li>
 <li>
 <div class="figure" aria-hidden="true">
@@ -547,7 +562,7 @@ footer{background:var(--ink);color:#f6f3ec}
 </svg><span class="kicker">04</span>
 </div>
 <h3><span lang="zh-Hans">程序坞窗口查找</span><span lang="en">Dock previews</span></h3>
-<p><span lang="zh-Hans">指针停在程序坞中的应用图标上，按标题筛选它的窗口，包括已最小化的窗口。也可以拖着文件悬停，把目标窗口调到前面。</span><span lang="en">Hover over an app in the Dock and filter its windows by title, including minimized ones. Drag a file over a preview to bring that window forward.</span></p>
+<p><span lang="zh-Hans">允许程序坞和目标应用后，悬停查看窗口。应用名称和编号帮你区分窗口。缩略图需先启用「显示静态预览」（默认关闭），再允许屏幕录制。</span><span lang="en">Allow access to the Dock and the target app. Hover to see windows by app name and number. Thumbnails require Show still previews (off by default) and Screen Recording permission.</span></p>
 </li>
 <li>
 <div class="figure" aria-hidden="true">
@@ -576,31 +591,45 @@ footer{background:var(--ink);color:#f6f3ec}
 </li>
 </ol>
 <div class="shortcut">
-<div class="keys" aria-hidden="true"><kbd>⌥</kbd><kbd>⌥</kbd></div>
-<p><span lang="zh-Hans">默认快捷键是连按两次 Option。你也可以在设置中改为双击 Control、双击 Command 或 Control + Option + 空格。</span><span lang="en">Double-tap Option by default. In Settings, switch to double Control, double Command or Control + Option + Space.</span></p>
+<div class="keys" aria-hidden="true"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>P</kbd></div>
+<p><span lang="zh-Hans">主版快捷键默认关闭。在「通用 → 系统快捷键」里选一组，支持 ⌃⌥空格、⌃⌥P 或 ⌃⌥⌘P。窗口控制可用时，浮光只向系统注册所选组合。</span><span lang="en">Shortcuts start off. In the standard edition, choose ⌃⌥Space, ⌃⌥P or ⌃⌥⌘P in General → System shortcut. Once window control is available, PaneFlow registers only that combination with macOS.</span></p>
 </div>
 </section>
+<section id="editions" class="wrap editions">
+<h2><span lang="zh-Hans">我该下载哪一版？</span><span lang="en">Which edition fits?</span></h2>
+<table><thead><tr><th scope="col"><span lang="zh-Hans">使用需求</span><span lang="en">What you need</span></th><th scope="col">PaneFlow</th><th scope="col">PaneFlow Local</th></tr></thead><tbody><tr><th scope="row"><span lang="zh-Hans">手动编辑文件</span><span lang="en">Edit files manually</span></th><td><span lang="zh-Hans">通常在原件旁保存副本</span><span lang="en">Usually saves a copy beside the original</span></td><td><span lang="zh-Hans">自选导出目录</span><span lang="en">Choose an export folder</span></td></tr>
+<tr><th scope="row"><span lang="zh-Hans">窗口排列</span><span lang="en">Window layouts</span></th><td><span lang="zh-Hans">可移动获准应用的窗口</span><span lang="en">Moves permitted windows</span></td><td><span lang="zh-Hans">仅预览分屏</span><span lang="en">Split preview only</span></td></tr>
+<tr><th scope="row"><span lang="zh-Hans">App 沙盒</span><span lang="en">App Sandbox</span></th><td><span lang="zh-Hans">未开启</span><span lang="en">Off</span></td><td><span lang="zh-Hans">已开启，无网络权限</span><span lang="en">On, no network entitlement</span></td></tr>
+<tr><th scope="row"><span lang="zh-Hans">跨应用控制</span><span lang="en">Control of other apps</span></th><td><span lang="zh-Hans">逐个选择，初始列表为空</span><span lang="en">Choose individual apps. Starts empty.</span></td><td><span lang="zh-Hans">不请求</span><span lang="en">Never requested</span></td></tr>
+<tr><th scope="row"><span lang="zh-Hans">系统快捷键</span><span lang="en">System shortcut</span></th><td><span lang="zh-Hans">可选，默认关闭</span><span lang="en">Optional, off by default</span></td><td><span lang="zh-Hans">不注册</span><span lang="en">None</span></td></tr>
+<tr><th scope="row"><span lang="zh-Hans">屏幕录制</span><span lang="en">Screen Recording</span></th><td><span lang="zh-Hans">仅静态缩略图需要</span><span lang="en">Optional still previews only</span></td><td><span lang="zh-Hans">不请求</span><span lang="en">Never requested</span></td></tr>
+</tbody></table>
+<p><span lang="zh-Hans">两版都没有全局键盘监听。只需处理文件时，建议选择 Local。</span><span lang="en">Neither edition monitors global keystrokes. For file editing alone, choose Local.</span> <a class="under" href="#download"><span lang="zh-Hans">返回下载</span><span lang="en">Back to downloads</span></a></p></section>
 <section class="setup" id="setup"><div class="wrap split">
-<div><span class="kicker">0.2.1 &nbsp;·&nbsp; BETA</span>
+<div><span class="kicker">0.2.2 &nbsp;·&nbsp; BETA</span>
 <h2><span lang="zh-Hans">安装与使用</span><span lang="en">Get started</span></h2>
-<p class="about"><span lang="zh-Hans">日常使用请下载 Mac 版。需要 macOS 14 或更高版本，支持 Apple 芯片和 Intel，无需安装 Xcode。</span><span lang="en">For everyday use, download the Mac app. It runs on Apple silicon and Intel Macs with macOS 14 or later. No Xcode needed.</span></p>
+<p class="about"><span lang="zh-Hans">两版均支持 macOS 14 及以上的 Apple 芯片与 Intel Mac。下载应用无需 Xcode。</span><span lang="en">Both editions run on Apple silicon and Intel Macs with macOS 14 or later. The downloads require no Xcode.</span></p>
+<p class="about"><span lang="zh-Hans">Local 可手动选择文件和目录、使用侧边架、编辑副本和预览分屏。它不支持跨应用控制、屏幕捕捉、自动收集、智能布局、布局同步、iWork 导出、ZIP 打包、解压及原件重命名。</span><span lang="en">Local lets you pick files and folders, use the shelf, edit copies and preview splits. It leaves out cross-app control, screen capture, automatic collection, smart layouts, sync, iWork export, ZIP tools and renaming originals.</span></p>
 <div class="download-file">
-<a class="under" href="./SHA256SUMS.txt"><span lang="zh-Hans">查看 SHA-256 校验值</span><span lang="en">View SHA-256 checksums</span></a>
+<a class="under" href="https://github.com/LCOMMA/PaneFlow/releases/tag/v0.2.2-beta"><span lang="zh-Hans">GitHub 发布说明</span><span lang="en">GitHub release notes</span></a> &nbsp; <a class="under" href="./SHA256SUMS.txt"><span lang="zh-Hans">查看 SHA-256 校验值</span><span lang="en">View SHA-256 checksums</span></a>
 </div>
 </div>
 <ol class="instructions">
 <li><div>
 <h3><span lang="zh-Hans">把浮光放进「应用程序」</span><span lang="en">Move PaneFlow to Applications</span></h3>
-<p><span lang="zh-Hans">解压 <code>PaneFlow-Mac.zip</code>，把 <code>PaneFlow.app</code> 拖到「应用程序」再打开。更新前，先从菜单栏退出旧版。</span><span lang="en">Unzip <code>PaneFlow-Mac.zip</code>, drag <code>PaneFlow.app</code> into Applications, then open it. If updating, quit the old version in the menu bar first.</span></p><p><span lang="zh-Hans">测试版只做了本地临时签名，没有 Developer ID 签名和 Apple 公证。遇到拦截，请保留系统保护，无法确认来源时请勿运行。<a class="under" href="https://support.apple.com/zh-cn/102445">Apple 说明 ↗</a></span><span lang="en">This beta is signed locally, without Developer ID or Apple notarization. Keep macOS protections on. If you cannot verify the source, do not run it. <a class="under" href="https://support.apple.com/en-us/102445">Apple guidance ↗</a></span></p>
-<details id="build"><summary><span lang="zh-Hans">想自己编译？查看源码安装步骤</span><span lang="en">Prefer to build from source?</span></summary><p><span lang="zh-Hans">请在支持 Xcode 26 或更高版本的 Mac 上安装完整版 Xcode，首次打开并完成设置。需要 macOS 26 或更高版本的 SDK。仅装命令行工具可能缺少 SwiftUI 组件。</span><span lang="en">Install full Xcode 26 or later on a compatible Mac and finish first-launch setup. The macOS 26+ SDK is required. Standalone command line tools may lack SwiftUI components.</span></p><p><span lang="zh-Hans">完整解压 <code>PaneFlow-Source.zip</code>。检查源码并确认可信后，双击 <code>Build PaneFlow.command</code>。自检通过后，把访达选中的应用拖进「应用程序」。脚本也可能被系统拦截。</span><span lang="en">Extract all of <code>PaneFlow-Source.zip</code>. Review the code. If you trust it, double-click <code>Build PaneFlow.command</code>. After the checks, drag the selected app into Applications. macOS may also block scripts.</span></p><p><span lang="zh-Hans">也可在源码目录运行 <code>./build.sh --check</code>。若未找到工具，请在 Xcode 的「设置 → 位置」中选择命令行工具。通过后运行 <code>./build.sh</code> 和 <code>./test.sh --self-test</code>。应用在 <code>.build/PaneFlow.app</code>。</span><span lang="en">From the source directory, run <code>./build.sh --check</code>. If needed, select Command Line Tools in Xcode → Settings → Locations. Run <code>./build.sh</code>, then <code>./test.sh --self-test</code>. The app is in <code>.build/PaneFlow.app</code>.</span></p></details>
+<p><span lang="zh-Hans">先退出旧版。解压你选择的 ZIP，把 <code>PaneFlow.app</code> 或 <code>PaneFlow Local.app</code> 拖到「应用程序」。两版可以并存，切换到 Local 前请退出主版。安装 Local 不会撤销主版已有的权限。</span><span lang="en">Quit any older version. Unzip the edition you chose and drag <code>PaneFlow.app</code> or <code>PaneFlow Local.app</code> into Applications. You can install both. Quit the standard app before switching to Local. Installing Local leaves existing permissions intact.</span></p><p><span lang="zh-Hans">两版均启用强化运行时，采用临时签名，没有 Developer ID 分发签名或 Apple 公证。遇到拦截，请取消。<a class="under" href="https://support.apple.com/zh-cn/102445">Apple 说明</a></span><span lang="en">Both betas use Hardened Runtime and ad hoc signatures, without Developer ID distribution signing or Apple notarization. Cancel if blocked. <a class="under" href="https://support.apple.com/en-us/102445">Apple guidance</a></span></p>
+<details id="build"><summary><span lang="zh-Hans">想自己编译？查看源码安装步骤</span><span lang="en">Prefer to build from source?</span></summary><p><span lang="zh-Hans">请在支持 Xcode 26 或更高版本的 Mac 上安装完整版 Xcode，首次打开并完成设置。需要 macOS 26 或更高版本的 SDK。仅装命令行工具可能缺少 SwiftUI 组件。</span><span lang="en">Install full Xcode 26 or later on a compatible Mac and finish first-launch setup. The macOS 26+ SDK is required. Standalone command line tools may lack SwiftUI components.</span></p><p><span lang="zh-Hans">完整解压 <code>PaneFlow-Source.zip</code>。检查源码并确认可信后，双击 <code>Build PaneFlow.command</code> 编译主版。自检通过后，把访达选中的应用拖进「应用程序」。脚本也可能被系统拦截。</span><span lang="en">Extract all of <code>PaneFlow-Source.zip</code>. Review the code. If you trust it, double-click <code>Build PaneFlow.command</code> for the standard edition. After the checks, drag the selected app into Applications. macOS may also block scripts.</span></p><p><span lang="zh-Hans">也可在源码目录运行 <code>./build.sh --check</code>。若未找到工具，请在 Xcode 的「设置 → 位置」中选择命令行工具。通过后运行 <code>./build.sh</code> 和 <code>./test.sh --self-test</code>。应用在 <code>.build/PaneFlow.app</code>。</span><span lang="en">From the source directory, run <code>./build.sh --check</code>. If needed, select Command Line Tools in Xcode → Settings → Locations. Run <code>./build.sh</code>, then <code>./test.sh --self-test</code>. The app is in <code>.build/PaneFlow.app</code>.</span></p><p><span lang="zh-Hans">只编译 Local 版时，运行 <code>LOCAL_ONLY=1 ./build.sh</code>。输出为 <code>.build/PaneFlow Local.app</code>。</span><span lang="en">To build just Local, run <code>LOCAL_ONLY=1 ./build.sh</code>. The app is in <code>.build/PaneFlow Local.app</code>.</span></p></details>
 </div></li>
 <li><div><h3><span lang="zh-Hans">从菜单栏打开浮光</span><span lang="en">Find PaneFlow in the menu bar</span></h3>
-<p><span lang="zh-Hans">启动后点菜单栏的斜纹图标，在「通用」中拖动分隔线试试分屏。预览和手动编辑文件都无需辅助功能。要移动实际窗口时再授权，点「套用到窗口」即可。</span><span lang="en">Click the striped menu bar icon. In General, drag the divider to preview a split. Preview and manual editing work without Accessibility. Grant it when you want to arrange real windows, then click Apply to windows.</span></p>
+<p><span lang="zh-Hans">点菜单栏斜纹图标，选择「编辑文件…」或「浏览文件夹…」。在「通用」中拖动分隔线预览分屏。以上操作都无需辅助功能。</span><span lang="en">Click the striped menu bar icon and choose Edit files… or Browse a folder…. Drag the divider in General to preview a split. These actions work without Accessibility.</span></p>
+<p><span lang="zh-Hans">主版要移动实际窗口，请到「设置 → 权限与隐私 → 添加应用…」。默认列表为空。在 macOS 27.3 或更新系统上，使用对应或更新 SDK 构建的主版可点「仅请求此应用」。核对系统提示的目标，优先选「先询问」。</span><span lang="en">To arrange real windows in the standard edition, open Settings → Privacy → Add apps…. The list starts empty. On macOS 27.3 or later, a build made with the macOS 27.3 or later SDK offers Request this app. Check the target in macOS and prefer Ask First.</span></p>
+<p><span lang="zh-Hans">看到「系统与 App 保护覆盖」时，选「选择 App」。绕过系统保护可能暴露所有数据、后台窗口和按键。<a class="under" href="https://support.apple.com/en-us/149699">Apple 权限说明</a></span><span lang="en">In System &amp; App Protection Override, select Choose Apps. Bypassing protections can expose all your data, background windows and keystrokes. <a class="under" href="https://support.apple.com/en-us/149699">Apple’s permission guide</a></span></p>
+<p><span lang="zh-Hans">较旧系统无法逐个应用隔离。若只提供全局访问，请取消，使用手动工具或 Local。旧 SDK 构建的主版在新系统上停用窗口控制。</span><span lang="en">Earlier macOS versions lack per-app isolation. Cancel if only broad access is offered and use manual tools or Local. Builds made with older SDKs disable window control on newer systems.</span></p>
 </div></li>
-<li><div><h3><span lang="zh-Hans">试试「左一右二」</span><span lang="en">Try a three-window layout</span></h3>
-<p><span lang="zh-Hans">在同一个桌面上打开三个可调整大小的普通窗口，从菜单选择「左一右二」。把指针放在接缝上，拖动调整宽度。要回到之前的位置，选择「撤销布局」。</span><span lang="en">Open three resizable windows on the same desktop. Choose Large left, two right, then drag a divider to adjust the width. Choose Undo layout to restore the previous positions.</span></p>
+<li><div><h3><span lang="zh-Hans">主版试试「左一右二」</span><span lang="en">Try three windows in the standard edition</span></h3>
+<p><span lang="zh-Hans">在同一个桌面上，从已授权的应用打开三个可调整大小的窗口，从菜单选择「左一右二」。把指针放在接缝上，拖动调整宽度。要回到之前的位置，选择「撤销布局」。</span><span lang="en">Open three resizable windows from approved apps on the same desktop. Choose Large left, two right, then drag a divider to adjust the width. Choose Undo layout to restore the previous positions.</span></p>
 <p><span lang="zh-Hans">排好后，可以从菜单保存最近一组布局。下次先打开相应的应用和窗口，再从菜单套用方案。换了显示器，窗口也会按可用空间调整比例。</span><span lang="en">Save the last group from the menu. Next time, open the apps and windows first, then apply the saved layout. The group scales to the available space on your display.</span></p>
-<p><span lang="zh-Hans">想让某个应用保持原位？在「窗口组合」的「不参与排列的应用」中选中它。浮光会跳过它的吸附和排列，你仍可通过程序坞切换它的窗口。</span><span lang="en">To keep an app in place, select it under Excluded apps in the Windows settings. PaneFlow skips that app when snapping or arranging windows. You can still switch its windows from the Dock.</span></p>
+<p><span lang="zh-Hans">只添加需要排列的应用，把密码管理器、钱包和私人聊天留在列表外。移除应用只会停止对它的辅助功能操作。请在「系统设置 → 隐私与安全性」中另行撤销系统授权及播放器等自动化权限。</span><span lang="en">Add only the apps you want to arrange. Leave password managers, wallets and private chats off the list. Removing an app stops Accessibility actions for it. Revoke system access and separate Automation permissions in System Settings → Privacy &amp; Security.</span></p>
 </div></li>
 </ol>
 </div></section>
@@ -609,15 +638,16 @@ footer{background:var(--ink);color:#f6f3ec}
 <span class="kicker"><span lang="zh-Hans">系统设置 / 隐私与安全性</span><span lang="en">System Settings / Privacy &amp; Security</span></span>
 <h2><span lang="zh-Hans">隐私与权限</span><span lang="en">Privacy &amp; permissions</span></h2>
 <p class="about"><span lang="zh-Hans">浮光无需注册，没有广告和行为统计，也没有接收你文件的服务器。窗口排列、识字和编辑在你的 Mac 上完成。可以先试分屏预览或从菜单编辑文件，两项都无需辅助功能。</span><span lang="en">No account, ads or usage tracking. PaneFlow has no upload server. Layouts, text recognition and edits run on your Mac. Try a split preview or edit a file from the menu without granting Accessibility.</span></p>
-<p class="about"><span lang="zh-Hans">在「系统设置 → 隐私与安全性」中可随时撤销授权。菜单栏的「暂停自动操作」会停止全局快捷键监听和布局同步。</span><span lang="en">Revoke access in System Settings → Privacy &amp; Security. Pause automation from the menu bar to stop global shortcut monitoring and layout sync.</span></p>
-<div class="download-file"><a class="under" href="https://github.com/LCOMMA/PaneFlow/blob/main/PRIVACY.md"><span lang="zh-Hans">阅读隐私说明 ↗</span><span lang="en">Read the privacy notes ↗</span></a></div>
+<p class="about"><span lang="zh-Hans">主版没有启用 App 沙盒。辅助功能可读取和操作获准应用的界面。只想手动处理文件时，建议选 Local。主版的「暂停自动操作」会释放快捷键并暂停布局同步。</span><span lang="en">The standard app runs outside App Sandbox. Accessibility can read and control other apps’ interfaces. Choose Local for manual file tools. Pause automation releases the standard edition’s shortcut and pauses layout sync.</span></p>
+<div class="download-file"><span lang="zh-Hans"><a class="under" href="https://github.com/LCOMMA/PaneFlow/blob/main/PRIVACY.md">隐私说明</a> · <a class="under" href="https://github.com/LCOMMA/PaneFlow/blob/main/SECURITY.md">安全与校验</a></span><span lang="en"><a class="under" href="https://github.com/LCOMMA/PaneFlow/blob/main/PRIVACY.md#english">Privacy notes</a> · <a class="under" href="https://github.com/LCOMMA/PaneFlow/blob/main/SECURITY.md#english">Security &amp; verification</a></span></div>
 </div>
 <dl>
-<div><dt><span lang="zh-Hans">窗口与快捷键</span><span lang="en">Windows &amp; shortcuts</span></dt><dd><span lang="zh-Hans">辅助功能允许移动窗口和识别指针下的项目。快捷键检测不保存输入文字。另授屏幕录制权限才会抓取程序坞窗口和菜单栏图标的静态预览。</span><span lang="en">Accessibility lets the app move windows and identify items under the pointer. Shortcut detection does not log what you type. Optional Screen Recording allows still previews of Dock windows and menu icons.</span></dd></div>
+<div><dt><span lang="zh-Hans">Local 沙盒版</span><span lang="en">Local sandbox</span></dt><dd><span lang="zh-Hans">仅声明沙盒和用户选择文件的读写权限。无网络权限，不请求辅助功能、录屏或跨应用自动化。请只选需要的文件夹，云盘和网络盘仍可能同步内容。</span><span lang="en">Its only entitlements are App Sandbox and read/write access to files you select. It has no network entitlement and requests no Accessibility, capture or Automation access. Select folders carefully. Cloud or shared drives can still transfer files.</span></dd></div>
+<div><dt><span lang="zh-Hans">主版窗口与快捷键</span><span lang="en">Windows and shortcuts</span></dt><dd><span lang="zh-Hans">不监听全局按键或修饰键事件流。主版会接收全局鼠标点击、拖动事件。窗口排列无需输入监控、完全磁盘访问或录屏。静态预览默认关闭，开启后可能显示私人内容。</span><span lang="en">PaneFlow does not monitor global keystrokes or modifier changes. Standard uses global mouse events for clicks and drags. Tiling needs no Input Monitoring, Full Disk Access or Screen Recording. Still previews are off by default and can reveal private content.</span></dd></div>
 <div><dt><span lang="zh-Hans">截图与剪贴板</span><span lang="en">Screenshots &amp; clipboard</span></dt><dd><span lang="zh-Hans">自动收集截图、隔空投送和侧边架识字默认关闭。只在你选择保存时读取剪贴板图片。识字复制会把结果放入系统剪贴板。</span><span lang="en">Screenshot and AirDrop collection and shelf text recognition start off. Clipboard images are read only when you save one. Copying recognized text puts it on the system clipboard.</span></dd></div>
 <div><dt><span lang="zh-Hans">文件与手写签名</span><span lang="en">Files &amp; signatures</span></dt><dd><span lang="zh-Hans">编辑通常生成副本，移动与重命名会改动原件。手写签名默认不记住，可选保留至退出。已导出的 PDF 仍包含签名。</span><span lang="en">Most edits create copies. Moving and renaming change originals. Reusing a drawing is opt-in and lasts only until quit. Exported PDFs retain the signature.</span></dd></div>
 <div><dt><span lang="zh-Hans">跨 Mac 同步</span><span lang="en">Sync across Macs</span></dt><dd><span lang="zh-Hans">默认关闭。开启后会在指定目录写入布局名、应用标识、顺序、位置和历史版本。目录服务负责传输，浮光不另加密。请选私人目录。</span><span lang="en">Off by default. Layout names, app IDs, order, positions and history go to a folder you choose. Its provider handles transfer. Use a private folder as PaneFlow adds no encryption.</span></dd></div>
-<div><dt><span lang="zh-Hans">额外权限</span><span lang="en">Optional integrations</span></dt><dd><span lang="zh-Hans">浏览文件夹可能触发文件访问提示。显示下一场会议需日历完整访问，浮光只读。Wi-Fi 名称需定位，耳机电量可能需蓝牙。访达、播放器与 iWork 可能需自动化。</span><span lang="en">Folders can require file access. Calendar asks for full access to show the next event. PaneFlow only reads events. Wi-Fi names use Location, battery details may need Bluetooth, and Finder, players and iWork may need Automation.</span></dd></div>
+<div><dt><span lang="zh-Hans">主版额外权限</span><span lang="en">Standard integrations</span></dt><dd><span lang="zh-Hans">浏览文件夹可能触发文件访问提示。显示下一场会议需日历完整访问，浮光只读。Wi-Fi 名称需定位，耳机电量可能需蓝牙。访达、播放器与 iWork 可能需自动化。</span><span lang="en">Folders can require file access. Calendar asks for full access to show the next event. PaneFlow only reads events. Wi-Fi names use Location, battery details may need Bluetooth, and Finder, players and iWork may need Automation.</span></dd></div>
 <div><dt><span lang="zh-Hans">这个下载页</span><span lang="en">This website</span></dt><dd><span lang="zh-Hans">网页在浏览器中保存语言偏好，不要求上传文件。网站托管方可能处理 IP 地址等常规访问数据。打开 GitHub 或 Apple 链接时适用各自的隐私政策。</span><span lang="en">This page saves the language choice in your browser and requires no file uploads. The host may process normal request data such as IP addresses. GitHub and Apple handle visits under their own policies.</span></dd></div>
 </dl>
 </section>
@@ -630,11 +660,11 @@ footer{background:var(--ink);color:#f6f3ec}
 </details>
 <details>
 <summary><span lang="zh-Hans">为什么 macOS 提示无法验证应用？</span><span lang="en">Why might macOS block this app?</span></summary>
-<p><span lang="zh-Hans">0.2.1 测试版采用本地临时签名，未经 Apple 公证。校验值可以比对文件是否一致，无法替代 Apple 公证。若无法确认来源，请勿运行。你也可以先检查源码，再决定是否<a class="under" href="#build">自行编译</a>。</span><span lang="en">Version 0.2.1 beta is signed ad hoc and has no Apple notarization. A checksum helps compare files but cannot replace notarization. If you cannot verify the source, do not run the app. You can inspect the code before deciding whether to <a class="under" href="#build">build it</a>.</span></p>
+<p><span lang="zh-Hans">0.2.2 测试版采用本地临时签名，未经 Apple 公证。校验值可以比对文件是否一致，无法替代 Apple 公证。若无法确认来源，请勿运行。你也可以先检查源码，再决定是否<a class="under" href="#build">自行编译</a>。</span><span lang="en">Version 0.2.2 beta is signed ad hoc and has no Apple notarization. A checksum helps compare files but cannot replace notarization. If you cannot verify the source, do not run the app. You can inspect the code before deciding whether to <a class="under" href="#build">build it</a>.</span></p>
 </details>
 <details>
 <summary><span lang="zh-Hans">为什么有些窗口不能拼合？</span><span lang="en">Why won’t some windows snap?</span></summary>
-<p><span lang="zh-Hans">请检查辅助功能授权，确认自动操作未暂停。先用同一桌面的普通窗口测试。全屏窗口、固定尺寸的对话框和部分自定义界面可能不支持调整，应用自身的最小尺寸也会限制分割比例。</span><span lang="en">Check Accessibility and make sure automation is running. Try regular windows on the same desktop. Full-screen windows, fixed dialogs and custom interfaces may not support resizing. Each app’s minimum width and height can limit the split.</span></p>
+<p><span lang="zh-Hans">Local 只能预览。使用主版时，确认目标应用已添加并获系统允许，自动操作未暂停。全屏、固定尺寸和部分自定义窗口可能无法调整。</span><span lang="en">Local supports previews only. In the standard edition, check that the target is listed and allowed by macOS and that automation is running. Full-screen, fixed-size and custom windows may resist resizing.</span></p>
 </details>
 <details>
 <summary><span lang="zh-Hans">布局方案会保存窗口标题吗？</span><span lang="en">Does a saved layout store window titles?</span></summary>
@@ -650,7 +680,7 @@ footer{background:var(--ink);color:#f6f3ec}
 </details>
 <details>
 <summary><span lang="zh-Hans">我的文件保存在什么地方？</span><span lang="en">Where do my files go?</span></summary>
-<p><span lang="zh-Hans">编辑生成的副本会出现在原件旁边。重命名会直接更改原文件名，拖放则依据操作移动或复制。侧边架默认保存在 <code>~/Pictures/PaneFlow</code>。自动收集需手动开启，请在设置中确认选择了复制还是移动。</span><span lang="en">Edits create copies beside the original. Rename changes the filename itself. Drops move or copy files according to the chosen action. The shelf uses <code>~/Pictures/PaneFlow</code>. Automatic collection is opt-in. Check whether you selected copy or move.</span></p>
+<p><span lang="zh-Hans">主版通常在原件旁另存副本，重命名会改动原件。主版侧边架在 <code>~/Pictures/PaneFlow</code>。Local 会让你选择导出目录，侧边架副本存在沙盒内。云盘、网络盘和通用剪贴板仍受各自的设置影响。</span><span lang="en">The standard edition usually saves copies beside the original. Rename changes the original. Its shelf uses <code>~/Pictures/PaneFlow</code>. Local asks you to pick an export folder and stores shelf copies in its sandbox. Cloud storage, network drives and Universal Clipboard follow their own settings.</span></p>
 </details>
 <details>
 <summary><span lang="zh-Hans">源码可以再发布吗？</span><span lang="en">Can I redistribute the source?</span></summary>
@@ -662,7 +692,7 @@ footer{background:var(--ink);color:#f6f3ec}
 <footer>
 <div class="wrap foot">
 <a href="#home" class="brand"><img src="./PaneFlow.svg" width="40" alt=""><span class="lockup"><b lang="zh-Hans">浮光</b><img class="wordmark" src="./Wordmark.svg" alt="PaneFlow" width="143" height="16"></span></a>
-<nav><a href="#download"><span lang="zh-Hans">下载</span><span lang="en">Download</span></a><a href="#watch"><span lang="zh-Hans">教程</span><span lang="en">Guides</span></a><a href="#setup"><span lang="zh-Hans">安装</span><span lang="en">Install</span></a><a href="#privacy"><span lang="zh-Hans">隐私</span><span lang="en">Privacy</span></a><a href="https://github.com/LCOMMA/PaneFlow">GitHub ↗</a><a href="./SHA256SUMS.txt">SHA-256</a></nav>
+<nav><a href="#download"><span lang="zh-Hans">下载</span><span lang="en">Download</span></a><a href="#watch"><span lang="zh-Hans">教程</span><span lang="en">Guides</span></a><a href="#setup"><span lang="zh-Hans">安装</span><span lang="en">Install</span></a><a href="#privacy"><span lang="zh-Hans">隐私</span><span lang="en">Privacy</span></a><a href="https://github.com/LCOMMA/PaneFlow">GitHub</a><a href="./SHA256SUMS.txt">SHA-256</a></nav>
 </div>
 </footer>
 <script>
@@ -692,11 +722,11 @@ const cueData={
     [10.04,'文件已回到桌面','The file is back on the desktop']
   ],
   editor:[
-    [0,'选中图片，连按两次 Option 键','Select an image and press Option twice'],
+    [0,'新版请从菜单栏点「编辑文件…」选择图片','In this version, select a picture via Edit files…'],
     [2.52,'点「更多」，选择「裁剪」','Click More, then choose Crop'],
     [5.08,'选择 1:1，预览正方形构图','Choose 1:1 to preview a square crop'],
     [7.42,'点「裁剪」，保存一份副本','Click Crop to save a new copy'],
-    [9.75,'副本与原图保存在同一文件夹','The copy appears next to the original']
+    [9.75,'主版副本在原图旁，Local 版可自选导出目录','Standard saves beside the original. Local uses your chosen folder.']
   ]
 };
 const cue=document.querySelector('#movie-cue');

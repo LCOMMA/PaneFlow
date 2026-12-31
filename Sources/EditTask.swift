@@ -23,6 +23,9 @@ enum EditKind: String {
     }
   }
   func operations(_ files: [URL]) -> [EditOp] {
+    #if LOCAL_ONLY
+    let shared: [EditOp] = files.count > 1 ? [.copyPath] : [.duplicate, .copyPath]
+    #else
     let shared: [EditOp] =
       files.count > 1
       ? [.zip, .copyPath]
@@ -30,6 +33,7 @@ enum EditKind: String {
         .duplicate, .rename, files.first?.pathExtension.lowercased() == "zip" ? .expand : .zip,
         .copyPath,
       ]
+    #endif
     if files.count > 1 && files.contains(where: { EditKind($0) != self }) { return shared }
     switch self {
     case .photo:
@@ -200,17 +204,27 @@ struct EditDone {
 
 final class EditTask {
   let files: [URL], kind: EditKind, op: EditOp, c: EditConfig
-  let directory: URL
+  private let destination: URL?
   private let manager = FileManager.default
   let work: URL
   var source: URL { files[0] }
-  init(_ files: [URL], _ kind: EditKind, _ op: EditOp, _ config: EditConfig) {
+  init(
+    _ files: [URL], _ kind: EditKind, _ op: EditOp, _ config: EditConfig,
+    exportDirectory: URL? = nil
+  ) {
     self.files = files
     self.kind = kind
     self.op = op
     c = config
-    directory = files[0].deletingLastPathComponent()
-    work = directory.appendingPathComponent(".paneflow-" + UUID().uuidString, isDirectory: true)
+    #if LOCAL_ONLY
+    destination = exportDirectory
+    #else
+    destination = exportDirectory ?? files[0].deletingLastPathComponent()
+    #endif
+    // Intermediate renders and unredacted copies never belong in a synced
+    // source or export directory. Each job creates its own 0700 directory.
+    work = FileManager.default.temporaryDirectory.appendingPathComponent(
+      "PaneFlow-" + UUID().uuidString, isDirectory: true)
   }
   func output(_ ext: String, _ suffix: String = "") -> URL {
     let stem = String(source.deletingPathExtension().lastPathComponent.prefix(45))
@@ -227,6 +241,16 @@ final class EditTask {
   func run() async throws -> EditDone {
     try Task.checkCancellation()
     if op == .copyPath { return EditDone([], text: files.map(\.path).joined(separator: "\n")) }
+    if op == .text { return EditDone([], text: try extract()) }
+    #if LOCAL_ONLY
+    guard ![.rename, .zip, .expand].contains(op), !(kind == .other && op == .toPDF) else {
+      throw EditFailure(PF("本地版不支持此操作。", "This action is unavailable in the local edition."))
+    }
+    #endif
+    guard let directory = destination, directory.isFileURL else {
+      throw EditFailure(PF("请先选择导出文件夹。", "Choose an export folder first."))
+    }
+    #if !LOCAL_ONLY
     if op == .rename {
       let name = c.name.trimmingCharacters(in: .whitespacesAndNewlines)
       guard !name.isEmpty, !name.contains("/"), !name.contains(":"), !name.hasPrefix("."),
@@ -236,20 +260,23 @@ final class EditTask {
       try manager.moveItem(at: source, to: dest)
       return EditDone([dest], previous: source)
     }
-    if op == .text { return EditDone([], text: try extract()) }
+    #endif
     try manager.createDirectory(
       at: work, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
     defer { try? manager.removeItem(at: work) }
     var products = [URL]()
     switch op {
+    #if !LOCAL_ONLY
     case .toPDF where kind == .other:
       let out = output("pdf")
       try EditOffice.generate(source, in: work, to: out)
       products = [out]
+    #endif
     case .duplicate:
       let out = output(source.pathExtension)
       try manager.copyItem(at: source, to: out)
       products = [out]
+    #if !LOCAL_ONLY
     case .zip:
       let out = output("zip")
       guard Set(files.map({ $0.lastPathComponent })).count == files.count,
@@ -265,6 +292,7 @@ final class EditTask {
     case .expand:
       // Archive Utility handles path validation and any required user prompts.
       throw EditFailure(PF("请用系统归档实用工具打开。", "Use Archive Utility to open this archive."))
+    #endif
     default:
       switch kind {
       case .photo: products = [try photo()]
@@ -312,7 +340,8 @@ final class EditTask {
     }
     return EditDone(completed, note: note)
   }
-  func process(_ path: String, _ args: [String]) throws {
+  #if !LOCAL_ONLY
+  private func process(_ path: String, _ args: [String]) throws {
     let task = Process()
     task.executableURL = URL(fileURLWithPath: path)
     task.arguments = args
@@ -334,4 +363,5 @@ final class EditTask {
         ))
     }
   }
+  #endif
 }

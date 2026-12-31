@@ -65,6 +65,7 @@ import Combine
   // AX lists only manageable windows. Include other on-screen surfaces as
   // occluders without requesting screen pixels or collecting window titles.
   private func stack() -> [(CGWindowID, CGRect)] {
+    guard engine.trusted else { return [] }
     let options: CGWindowListOption = [.optionOnScreenOnly, .excludeDesktopElements]
     guard let rows = CGWindowListCopyWindowInfo(options, kCGNullWindowID) as? [[String: Any]],
       let top = NSScreen.screens.first?.frame.maxY
@@ -141,6 +142,7 @@ import Combine
     showing.removeAll()
   }
   private func participates(_ window: ManagedWindow) -> Bool {
+    guard ScopedAccess.allows(window.element, expectedPID: window.pid) else { return false }
     let excluded = prefs.stringArray(forKey: "layoutExclusions") ?? []
     guard !excluded.isEmpty,
       let id = NSRunningApplication(processIdentifier: window.pid)?.bundleIdentifier
@@ -326,7 +328,7 @@ import Combine
     folds[g.ids[0]] = GroupMinimization()
     prune()
     for id in g.ids.reversed() where !quiet {
-      if let w = windows[id] { AXUIElementPerformAction(w.element, kAXRaiseAction as CFString) }
+      if let w = windows[id] { engine.raise(w) }
     }
     glass.show(Array(g.frames.values))
     glass.hide(true)
@@ -370,8 +372,8 @@ import Combine
     guard ws.count == count else {
       notice(
         PF(
-          "请在当前桌面打开 \(count) 个可调整大小的普通窗口。请先退出全屏或恢复最小化的窗口。",
-          "Open \(count) resizable windows on this desktop. Exit full screen or restore minimized windows first."))
+          "请在已允许的应用中打开 \(count) 个可调整大小的窗口。请先退出全屏或恢复最小化的窗口。",
+          "Open \(count) resizable windows in allowed apps on this desktop. Exit full screen or restore minimized windows first."))
       return false
     }
     return makeTiles(

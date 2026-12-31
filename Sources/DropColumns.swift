@@ -6,7 +6,11 @@ final class DropPanel: NSPanel {
   override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { false }
   override func sendEvent(_ event: NSEvent) {
-    if event.type == .keyDown, column?.key(event) == true { return }
+    if event.type == .keyDown {
+      guard isKeyWindow, event.window === self else { return }
+      column?.owner?.usedKeyboard()
+      if column?.key(event) == true { return }
+    }
     super.sendEvent(event)
   }
 
@@ -357,7 +361,11 @@ final class DropColumn: NSObject, NSTableViewDataSource, NSTableViewDelegate, NS
       owner?.enter(item.url, from: self)
     } else if owner?.draggingFiles == false {
       owner?.dismiss()
+      #if LOCAL_ONLY
+      FileEditor.shared.open([item.url])
+      #else
       NSWorkspace.shared.open(item.url)
+      #endif
     }
   }
   @objc private func back() { owner?.back(from: self) }
@@ -373,6 +381,7 @@ final class DropColumn: NSObject, NSTableViewDataSource, NSTableViewDelegate, NS
     status.stringValue = PF("回车创建 · Esc 取消", "Return to create · Esc to cancel")
   }
   @objc private func create() {
+    guard panel.isKeyWindow, inFolderCreation else { return }
     do {
       let folder = try DropFiles.makeDirectory(input.stringValue, under: url)
       input.isHidden = true
@@ -394,6 +403,9 @@ final class DropColumn: NSObject, NSTableViewDataSource, NSTableViewDelegate, NS
   }
 
   func control(_ control: NSControl, textView: NSTextView, doCommandBy command: Selector) -> Bool {
+    guard panel.isKeyWindow, textView.window === panel, panel.firstResponder === textView else {
+      return false
+    }
     switch command {
     case #selector(NSResponder.cancelOperation(_:)):
       escape()
@@ -432,10 +444,11 @@ final class DropColumn: NSObject, NSTableViewDataSource, NSTableViewDelegate, NS
     table.scrollRowToVisible(next)
   }
 
-  func key(_ event: NSEvent, duringDrag: Bool = false) -> Bool {
-    guard event.type == .keyDown, event.modifierFlags.intersection([.command, .control]).isEmpty
+  fileprivate func key(_ event: NSEvent) -> Bool {
+    guard panel.isKeyWindow, event.window === panel, event.type == .keyDown,
+      event.modifierFlags.intersection([.command, .control]).isEmpty,
+      !(panel.firstResponder is NSTextView)
     else { return false }
-    if !duringDrag, panel.firstResponder is NSTextView { return false }
     let field = inFolderCreation ? input : search
     switch event.keyCode {
     case 53: escape()
@@ -452,17 +465,13 @@ final class DropColumn: NSObject, NSTableViewDataSource, NSTableViewDelegate, NS
         if !inFolderCreation { reload() }
       }
     default:
-      guard let chars = event.characters,
-        chars.first?.isLetter == true || chars.first?.isNumber == true
-          || [" ", ".", "-", "_"].contains(chars)
+      // Let the local field editor handle input methods and composed text.
+      // Never copy characters out of events from another app or window.
+      guard panel.firstResponder === table, event.specialKey == nil, event.keyCode != 48,
+        panel.makeFirstResponder(field), let editor = field.currentEditor(),
+        panel.firstResponder === editor
       else { return false }
-      if duringDrag {
-        field.stringValue += chars
-        if !inFolderCreation { reload() }
-      } else {
-        panel.makeFirstResponder(field)
-        field.currentEditor()?.interpretKeyEvents([event])
-      }
+      editor.interpretKeyEvents([event])
     }
     return true
   }

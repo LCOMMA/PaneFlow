@@ -101,8 +101,7 @@ import SwiftUI
     }
     let settle = gate.poll(
       ids: ids, time: time, enabled: enabled && arrange.engine.trusted,
-      busy: !allowed || arrange.isInteracting
-        || !NSEvent.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty,
+      busy: !allowed || arrange.isInteracting || NSEvent.pressedMouseButtons != 0,
       lastInteraction: arrange.lastInteraction)
     guard settle, let rule = matching else { return }
     blockedUntil = time + 20

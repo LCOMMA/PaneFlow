@@ -1,5 +1,12 @@
 import AppKit
 import ApplicationServices
+#if LOCAL_ONLY
+@MainActor final class DockShelf {
+  init(engine: WindowEngine) {}
+  func tick(at point: CGPoint, dragging: Bool, force: Bool = false) {}
+  func dismiss() {}
+}
+#else
 import ScreenCaptureKit
 import SwiftUI
 
@@ -30,6 +37,7 @@ final class DockShelf: ObservableObject {
     let previous: ManagedWindow?
     let started: TimeInterval
     var ended: TimeInterval?
+    var releasePoint: CGPoint?
   }
   private var candidate: Icon?
   private var suspended: pid_t?
@@ -41,7 +49,6 @@ final class DockShelf: ObservableObject {
   private var captureTask: Task<Void, Never>?
   private var active: Icon?
   private var epoch = 0
-  private let ax = AXUIElementCreateSystemWide()
   private var defaults: UserDefaults { .standard }
   private func enabled(_ key: String) -> Bool { defaults.object(forKey: key) as? Bool ?? true }
 
@@ -74,7 +81,6 @@ final class DockShelf: ObservableObject {
 
   init(engine: WindowEngine) {
     self.engine = engine
-    AXUIElementSetMessagingTimeout(ax, 0.08)
   }
 
   private func icon(at point: CGPoint, openIfNeeded: Bool) -> Icon? {
@@ -83,19 +89,12 @@ final class DockShelf: ObservableObject {
     }
     let f = screen.frame
     guard min(point.x - f.minX, point.y - f.minY, f.maxX - point.x) < 220 else { return nil }
-    var hit: AXUIElement?
     let top = NSScreen.screens.first?.frame.maxY ?? 0
-    guard
-      AXUIElementCopyElementAtPosition(ax, Float(point.x), Float(top - point.y), &hit) == .success,
-      let elm = hit
-    else { return nil }
-    var pid: pid_t = 0
-    guard AXUIElementGetPid(elm, &pid) == .success,
-      NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.apple.dock"
-    else { return nil }
+    guard let elm = ScopedAccess.hit(point, among: ["com.apple.dock"]) else { return nil }
     func attr(_ key: String) -> AnyObject? {
       var value: CFTypeRef?
-      guard AXUIElementCopyAttributeValue(elm, key as CFString, &value) == .success else {
+      guard ScopedAccess.allows(elm),
+        AXUIElementCopyAttributeValue(elm, key as CFString, &value) == .success else {
         return nil
       }
       return value
@@ -110,12 +109,13 @@ final class DockShelf: ObservableObject {
     let sameName = apps.filter { $0.localizedName == title }
     guard let app = target ?? (sameName.count == 1 ? sameName.first : nil) else {
       // Open a pinned, non-running app only on an explicit shortcut.
-      if openIfNeeded, let url, url.isFileURL, url.pathExtension.lowercased() == "app" {
+      if openIfNeeded, let url, url.isFileURL, url.pathExtension.lowercased() == "app",
+        let id = Bundle(url: url)?.bundleIdentifier, ScopedAccess.allows(bundleID: id) {
         NSWorkspace.shared.openApplication(at: url, configuration: .init(), completionHandler: nil)
       }
       return nil
     }
-    guard app.processIdentifier != getpid() else { return nil }
+    guard ScopedAccess.allows(pid: app.processIdentifier) else { return nil }
     var p = CGPoint.zero
     var size = CGSize.zero
     var frame = CGRect(x: point.x - 24, y: point.y - 24, width: 48, height: 48)
@@ -144,8 +144,9 @@ final class DockShelf: ObservableObject {
       finishDrop(at: point, dragging: dragging, now: now)
       if returnPlan != nil { return }
     }
-    guard engine.trusted else {
-      if panel != nil { dismiss() }
+    guard engine.trusted, ScopedAccess.allows(bundleID: "com.apple.dock"),
+      active.map({ ScopedAccess.allows(pid: $0.pid) }) ?? true else {
+      if panel != nil || candidate != nil { dismiss() }
       return
     }
     let hasFile = dragging && NSPasteboard(name: .drag).types?.contains(.fileURL) == true
@@ -221,11 +222,12 @@ final class DockShelf: ObservableObject {
 
   private func show(_ icon: Icon, dragging: Bool, force: Bool, now: TimeInterval) {
     hide()
+    guard ScopedAccess.allows(pid: icon.pid) else { return }
     let windows = engine.dockWindows(
       of: icon.app, includeMinimized: enabled("dockMinimized"), dragging: dragging)
     guard !windows.isEmpty else {
       suspended = icon.pid
-      if force && !dragging { icon.app.activate(options: []) }
+      if force && !dragging && ScopedAccess.allows(pid: icon.pid) { icon.app.activate(options: []) }
       return
     }
     active = icon
@@ -309,19 +311,32 @@ final class DockShelf: ObservableObject {
 
   private func refreshImages() {
     captureTask?.cancel()
-    let tasks = visible.filter { preview[$0.id] == nil }
-    guard panel != nil, !tasks.isEmpty, CGPreflightScreenCaptureAccess() else { return }
+    // Off-screen/minimized windows have no authoritative WindowServer ID.
+    // Use an app icon instead of guessing from private titles or geometry.
+    let tasks = visible.filter { item in
+      guard item.number != nil, preview[item.id] == nil,
+        ScopedAccess.allows(item.element, expectedPID: item.pid) else { return false }
+      // Two coincident windows cannot be distinguished safely by bounds alone.
+      return !items.contains { other in
+        other.id != item.id && other.number != nil && other.pid == item.pid
+          && abs(other.frame.minX - item.frame.minX) <= 4
+          && abs(other.frame.minY - item.frame.minY) <= 4
+          && abs(other.frame.width - item.frame.width) <= 4
+          && abs(other.frame.height - item.frame.height) <= 4
+      }
+    }
+    guard panel != nil, !tasks.isEmpty, WindowScope.previewsEnabled && CGPreflightScreenCaptureAccess() else { return }
     captureTask = Task { [weak self] in
       guard
         let content = try? await SCShareableContent.excludingDesktopWindows(
-          true, onScreenWindowsOnly: false)
+          true, onScreenWindowsOnly: true)
       else { return }
       for item in tasks {
         guard !Task.isCancelled, self?.panel != nil else { return }
+        guard let number = item.number, ScopedAccess.allows(item.element, expectedPID: item.pid)
+        else { continue }
         let matches = content.windows.filter {
-          guard $0.owningApplication?.processID == item.pid else { return false }
-          if let number = item.number { return $0.windowID == number }
-          return $0.title == item.title && $0.windowLayer == 0
+          $0.owningApplication?.processID == item.pid && $0.windowID == number && $0.windowLayer == 0
         }
         guard matches.count == 1, let source = matches.first, source.frame.width > 1,
           source.frame.height > 1
@@ -333,10 +348,11 @@ final class DockShelf: ObservableObject {
         config.height = max(2, Int(source.frame.height * scale))
         config.showsCursor = false
         config.ignoreShadowsSingleWindow = true
-        guard
+        guard WindowScope.previewsEnabled && CGPreflightScreenCaptureAccess(), ScopedAccess.allows(item.element, expectedPID: item.pid),
           let image = try? await SCScreenshotManager.captureImage(
             contentFilter: filter, configuration: config),
-          !Task.isCancelled
+          !Task.isCancelled, ScopedAccess.allows(item.element, expectedPID: item.pid),
+          WindowScope.previewsEnabled && CGPreflightScreenCaptureAccess()
         else { continue }
         self?.preview[item.id] = NSImage(cgImage: image, size: .zero)
       }
@@ -405,21 +421,21 @@ final class DockShelf: ObservableObject {
   /// accepts the payload or reads, copies or rewrites any of its files.
   private func finishDrop(at point: CGPoint, dragging: Bool, now: TimeInterval) {
     guard var plan = returnPlan else { return }
-    guard engine.trusted, now - plan.started < 90 else {
+    guard engine.trusted, ScopedAccess.allows(plan.target.element, expectedPID: plan.target.pid),
+      ScopedAccess.allows(bundleID: "com.apple.dock"), now - plan.started < 90 else {
       returnPlan = nil
       return
     }
     if dragging && plan.ended == nil { return }
     if plan.ended == nil {
       plan.ended = now
+      plan.releasePoint = point
       returnPlan = plan
       return
     }
     let elapsed = now - (plan.ended ?? now)
-    if dragging || NSEvent.pressedMouseButtons != 0
-      || CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown)
-        < elapsed
-    {
+    guard let origin = plan.releasePoint, !dragging, NSEvent.pressedMouseButtons == 0,
+      hypot(point.x - origin.x, point.y - origin.y) < 16 else {
       returnPlan = nil
       return
     }
@@ -533,7 +549,7 @@ private struct DockShelfView: View {
   private var toolbar: some View {
     HStack(spacing: 6) {
       Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-      TextField(PF("搜索窗口", "Search windows"), text: $shelf.query)
+      TextField(PF("应用名或序号", "App or number"), text: $shelf.query)
         .textFieldStyle(.plain)
         .focused($typing)
         .font(.system(size: 12, weight: .medium))
@@ -630,3 +646,5 @@ private struct DockShelfView: View {
     .accessibilityAction { shelf.choose(item) }
   }
 }
+
+#endif

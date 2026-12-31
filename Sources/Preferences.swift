@@ -32,10 +32,11 @@ private struct Delay: View {
 struct Preferences: View {
   @ObservedObject var app: FlowApp
   @AppStorage("language") var language = "zh-Hans"
+  @AppStorage("screenPreviews.v1") var previews = false
   @AppStorage("look") var look = 0
   @AppStorage("gap") var gap: Double = 8
   @AppStorage("magnet") var radius: Double = 44
-  @AppStorage("shortcut") var shortcut = 0
+  @AppStorage("registeredActionShortcut.v1") var shortcut = 0
   @AppStorage("extraPath") var extra = ""
   @AppStorage("edgeRight") var right = false
   @State private var eraseSign = false
@@ -45,6 +46,9 @@ struct Preferences: View {
   @State private var saved = [String]()
   @State private var previewRatio = 0.58
   @State private var selection: String?
+  private var visiblePages: [Int] {
+    WindowScope.isLocal ? [0, 2, 5, 6, 7] : [0, 1, 8, 2, 3, 4, 5, 6, 7]
+  }
   var pages: [(String, String)] {
     [
       (PF("通用", "General"), "slider.horizontal.3"),
@@ -65,7 +69,10 @@ struct Preferences: View {
           Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 38, height: 38)
           PaneFlowWordmark(width: 110)
         }.padding(.bottom, 17)
-        ForEach([0, 1, 8, 2, 3, 4, 5, 6, 7], id: \.self) { i in
+        #if LOCAL_ONLY
+        Text("LOCAL  ·  SANDBOX").font(.caption.monospaced().bold()).padding(.leading, 8)
+        #endif
+        ForEach(visiblePages, id: \.self) { i in
           Button {
             app.pane = i
           } label: {
@@ -101,7 +108,7 @@ struct Preferences: View {
           }.labelsHidden().frame(width: 114)
         }.padding(.top, 36).padding(.horizontal, 24).padding(.bottom, 5)
         Form {
-          switch app.pane {
+          switch visiblePages.contains(app.pane) ? app.pane : 0 {
           case 1: layouts
           case 2: files
           case 3: dock
@@ -143,8 +150,8 @@ struct Preferences: View {
             }.padding(.bottom, 2)
             Text(
               PF(
-                "点菜单栏斜纹图标打开工具，或在访达中选好文件，再使用下方快捷键。",
-                "Open the striped menu bar icon, or point at an item and use the selected shortcut."
+                "从菜单栏的斜纹图标打开工具。手动编辑和分屏预览无需窗口控制权限。",
+                "Open the striped menu bar icon. Manual editing and split previews need no window access."
               )
             ).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
           }
@@ -160,16 +167,21 @@ struct Preferences: View {
         }
       }
       Section {
-        Picker(PF("全局快捷键", "Global shortcut"), selection: $shortcut) {
-          Text(PF("连按两次 ⌥", "Double-tap ⌥")).tag(0)
-          Text(PF("连按两次 ⌃", "Double-tap ⌃")).tag(1)
-          Text(PF("连按两次 ⌘", "Double-tap ⌘")).tag(2)
-          Text("⌃ ⌥ Space").tag(3)
+        #if !LOCAL_ONLY
+        Picker(PF("系统快捷键", "System shortcut"), selection: $shortcut) {
+          Text(PF("关闭", "Off")).tag(0)
+          Text("⌃ ⌥ Space").tag(1)
+          Text("⌃ ⌥ P").tag(2)
+          Text("⌃ ⌥ ⌘ P").tag(3)
+        }.onChange(of: shortcut) { _, _ in app.updateShortcut() }
+        if app.shortcutUnavailable {
+          Text(PF("系统无法注册该组合，请换一个。", "Shortcut unavailable. Choose another combination.")).foregroundStyle(.orange)
+        } else {
+          Text(PF("窗口控制可用时仅注册所选组合。浮光不监听全局按键，暂停时释放快捷键。",
+                  "When window access is available, only this shortcut is registered. No global keystroke monitoring. Pausing releases it."))
+            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
-        if !app.trusted {
-          Text(PF("授权辅助功能后，快捷键才会生效。", "Shortcuts work after you allow Accessibility."))
-            .font(.caption).foregroundStyle(.secondary)
-        }
+        #endif
         Toggle(
           PF("登录时打开浮光", "Open at login"),
           isOn: Binding(get: { app.login }, set: { app.startup($0) }))
@@ -279,8 +291,10 @@ struct Preferences: View {
   private var files: some View {
     Group {
       Section(PF("访达", "Finder")) {
+        #if !LOCAL_ONLY
         SettingSwitch("dropOn", PF("拖到文件夹时展开子目录", "Expand folders while dragging"), app.reload)
         Delay("dropDelay", PF("悬停时间", "Hover delay"))
+        #endif
         SettingSwitch("dropRemember", PF("记住投放路径，关闭即清除", "Remember destinations until turned off")) {
           DropNavigator.clearUnusedHistory()
         }
@@ -290,6 +304,9 @@ struct Preferences: View {
         Button(PF("选择文件夹浏览…", "Choose a folder…")) { app.pick(true) }
       }
       Section(PF("快速编辑", "Quick edits")) {
+        #if LOCAL_ONLY
+        Text(PF("手动选择文件，并选择用于导出副本的文件夹。", "Choose files manually and select an export folder for copies."))
+        #else
         SettingSwitch("editOn", PF("用快捷键打开编辑面板", "Open edits with the shortcut"))
         Text(
           PF(
@@ -297,6 +314,7 @@ struct Preferences: View {
             "Select images, audio, videos or PDFs, then use the shortcut. Edits create copies. Rename changes the original."
           )
         ).fixedSize(horizontal: false, vertical: true)
+        #endif
         HStack {
           Button(PF("选择文件…", "Choose files…")) { app.pick() }
           Button(PF("清除本次签名…", "Forget signature…")) { eraseSign = true }
@@ -323,8 +341,8 @@ struct Preferences: View {
       Section {
         Text(
           PF(
-            "停在应用图标上，输入标题筛选，按回车切换。未授权屏幕录制时，仍可使用图标和标题。",
-            "Hover over an app, filter by title and press Return. Without screen recording you can still use names and icons."
+            "只显示已选择并允许的应用窗口。未授权录屏时以图标和编号区分窗口。",
+            "Only selected, permitted apps appear. Without screen recording, use app icons and window numbers."
           )
         ).foregroundStyle(.secondary)
         Button(PF("查看权限", "Privacy settings")) { app.pane = 7 }
@@ -334,6 +352,7 @@ struct Preferences: View {
   private var landing: some View {
     Group {
       Section {
+        #if !LOCAL_ONLY
         SettingSwitch("edgeOn", PF("触碰屏幕边缘展开", "Open at screen edge"), app.reload)
         Picker(PF("显示位置", "Show on"), selection: $right) {
           Text(PF("左侧", "Left")).tag(false)
@@ -341,8 +360,12 @@ struct Preferences: View {
         }.pickerStyle(.segmented)
         Delay("edgeDelay", PF("停留时间", "Delay"))
         SettingSwitch("edgePeek", PF("收到新文件时短暂显示", "Peek when a file arrives"))
+        #else
+        Text(PF("仅显示手动导入的文件，保存在本机沙盒内。", "Only manually added files appear here. They stay in the local container."))
+        #endif
         SettingSwitch("edgeOCR", PF("在本机识别侧边架图片文字", "Recognize shelf text on device"), app.reload)
       }
+      #if !LOCAL_ONLY
       Section(PF("收集新的文件", "Collect new files")) {
         SettingSwitch("edgeShots", PF("系统截图与录屏", "System screenshots and recordings"), app.reload)
         SettingSwitch("edgeAir", PF("下载目录中的隔空投送", "AirDrops in Downloads"), app.reload)
@@ -364,6 +387,7 @@ struct Preferences: View {
           }
         }
       }
+      #endif
       Section {
         HStack {
           Button(PF("打开侧边架", "Open shelf")) { app.shelf.show() }
@@ -430,30 +454,25 @@ struct Preferences: View {
   }
   private var access: some View {
     Section {
-      LabeledContent(PF("辅助功能", "Accessibility")) {
-        if app.trusted {
-          Label(PF("已允许", "Allowed"), systemImage: "checkmark.circle")
-        } else {
-          Button(PF("在系统设置中允许…", "Allow in System Settings…")) { app.request() }.buttonStyle(
-            .borderedProminent)
-        }
-      }
-      Text(
-        PF(
-          "用于定位指针下的项目、识别快捷键和调整其他应用的窗口。无需此权限也能从菜单选择文件编辑。",
-          "Needed for pointer actions, shortcuts and moving other apps’ windows. Manual editing works without it."
-        )
-      ).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      Button(PF("选择可控制的应用…", "Choose apps to control…")) { app.request() }
+      Text(PF("只添加排版需要的应用，保留系统保护。", "Add only the apps you need. Keep system protections on."))
+        .font(.caption).foregroundStyle(.secondary)
     }
   }
   private var permissions: some View {
     Group {
-      access
+      AccessSettings(app: app)
+      #if !LOCAL_ONLY
       Section(PF("屏幕录制 · 可选", "Screen recording · optional")) {
         Text(
           PF("仅为 Dock 窗口预览和菜单栏图标读取静态缩略图。", "For still previews of Dock windows and menu bar icons.")
         )
-        if app.recording {
+        Toggle(PF("显示静态预览", "Show still previews"), isOn: $previews)
+          .onChange(of: previews) { _, enabled in if !enabled { app.clearScreenPreviews() } }
+        if !previews {
+          Text(PF("关闭时即便系统已授权也不会截图。", "Off means no capture, even if previously permitted."))
+            .font(.caption).foregroundStyle(.secondary)
+        } else if app.recording {
           Label(PF("已允许", "Allowed"), systemImage: "checkmark.circle")
         } else {
           Button(PF("打开系统设置…", "Open System Settings…")) {
@@ -461,11 +480,12 @@ struct Preferences: View {
           }
         }
       }
+      #endif
       Section(PF("本地处理", "Local processing")) {
         Text(
           PF(
-            "无需账户，不做行为统计。快捷键检测不记录输入。剪贴板图片仅在你选择保存时读取。跨 Mac 同步默认关闭，开启后仅向指定目录写入布局和历史版本。",
-            "No account, analytics or keystroke logging. Clipboard images are read only on request. Layout sync is off by default. It writes layouts and revisions to a folder you choose."
+            "不做行为统计，不监听全局键盘输入。仅在你选择保存时读取剪贴板图片。云盘或共享目录可能同步导出内容。",
+            "No analytics or global keyboard monitoring. Clipboard images are read only on request. Cloud or shared folders may sync exported files."
           )
         ).fixedSize(horizontal: false, vertical: true)
         Button(PF("清除投放位置历史", "Clear folder history")) {

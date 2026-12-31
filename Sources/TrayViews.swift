@@ -269,9 +269,9 @@ struct TraySurface: View {
 
   private var emptyText: String {
     if !tray.search.isEmpty { return PF("没有匹配的应用", "No matching apps") }
-    if !AXIsProcessTrusted() {
+    if !ScopedAccess.trusted {
       return PF(
-        "在系统设置中允许辅助功能，才能读取菜单栏图标。", "Allow Accessibility in System Settings to list menu bar icons.")
+        "请在权限与隐私中选择需要的菜单栏应用。", "Choose the menu bar apps you need in Privacy.")
     }
     return PF("没有应用提供可访问的菜单栏图标。", "No accessible menu bar icons found.")
   }

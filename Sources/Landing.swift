@@ -42,8 +42,17 @@ struct ShelfBaseline {
 
 enum LandingLibrary {
   static var folder: URL {
-    FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask)[0]
+    #if LOCAL_ONLY
+    return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+      .appendingPathComponent("PaneFlow/Shelf", isDirectory: true)
+    #else
+    return FileManager.default.urls(for: .picturesDirectory, in: .userDomainMask)[0]
       .appendingPathComponent("PaneFlow", isDirectory: true)
+    #endif
+  }
+  static func prepare(_ directory: URL) throws {
+    try FileManager.default.createDirectory(
+      at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
   }
   static func owns(_ file: URL, in root: URL = folder) -> Bool {
     file.isFileURL && file.standardizedFileURL.deletingLastPathComponent().path == root.standardizedFileURL.path
@@ -67,6 +76,7 @@ enum LandingLibrary {
       return LandingFile(url: url, date: date, size: size)
     }
   }
+  #if !LOCAL_ONLY
   static func eligible(_ file: LandingFile, air: Bool) -> Bool {
     if air {
       let data = file.url.withUnsafeFileSystemRepresentation { path -> Data? in
@@ -89,11 +99,18 @@ enum LandingLibrary {
       return getxattr(path, "com.apple.metadata:kMDItemIsScreenCapture", nil, 0, 0, 0) > 0
     }
   }
+  #endif
   @discardableResult static func collect(_ url: URL, move: Bool, into root: URL = folder) throws
     -> URL
   {
     let fm = FileManager.default
-    try fm.createDirectory(at: root, withIntermediateDirectories: true)
+    #if LOCAL_ONLY
+    let info = try url.resourceValues(forKeys: [.isRegularFileKey, .isAliasFileKey, .isSymbolicLinkKey])
+    guard info.isRegularFile == true, info.isAliasFile != true, info.isSymbolicLink != true else {
+      throw EditFailure(PF("请直接选择普通文件。", "Choose regular files directly."))
+    }
+    #endif
+    try prepare(root)
     if url.deletingLastPathComponent().standardizedFileURL.path == root.standardizedFileURL.path {
       return url
     }
@@ -119,7 +136,7 @@ enum LandingLibrary {
       throw CocoaError(.fileReadCorruptFile)
     }
     let name = PF("剪贴板", "Clipboard") + "-" + String(UUID().uuidString.prefix(10)) + ".png"
-    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    try prepare(directory)
     let url = directory.appendingPathComponent(name)
     try bytes.write(to: url, options: .withoutOverwriting)
     return url
@@ -149,6 +166,7 @@ enum LandingLibrary {
   override var canBecomeKey: Bool { true }
   override func sendEvent(_ e: NSEvent) {
     if e.type == .keyDown, let shelf {
+      guard isKeyWindow, e.window === self else { return }
       let hasText = firstResponder is NSTextView
       let cmd = e.modifierFlags.contains(.command)
       switch e.keyCode {
@@ -214,8 +232,7 @@ enum LandingLibrary {
   }
   func revealFolder() {
     do {
-      try FileManager.default.createDirectory(
-        at: LandingLibrary.folder, withIntermediateDirectories: true)
+      try LandingLibrary.prepare(LandingLibrary.folder)
       NSWorkspace.shared.open(LandingLibrary.folder)
     } catch { note = error.localizedDescription }
   }
@@ -242,6 +259,7 @@ enum LandingLibrary {
     }
   }
   func setWatch(paused: Bool) {
+    #if !LOCAL_ONLY
     let p = NSOpenPanel()
     p.canChooseDirectories = true
     p.canChooseFiles = false
@@ -249,6 +267,7 @@ enum LandingLibrary {
       defaults.set(u.path, forKey: "extraPath")
       restart(paused)
     }
+    #endif
   }
   func restart(_ paused: Bool) {
     generation += 1
@@ -257,12 +276,19 @@ enum LandingLibrary {
     worker?.cancel()
     worker = nil
     words.removeAll()
+    #if LOCAL_ONLY
+    items.removeAll { !LandingLibrary.owns($0.url) }
+    #else
     let extra = defaults.string(forKey: "extraPath") ?? ""
     items.removeAll { file in
       let parent = file.url.deletingLastPathComponent().path
       return parent != LandingLibrary.folder.path && parent != extra
     }
+    #endif
     selection.formIntersection(items.map(\.url))
+    #if LOCAL_ONLY
+    if paused { dismiss() }
+    #else
     if paused || !defaults.bool(forKey: "edgeOn") {
       dismiss()
       return
@@ -309,6 +335,7 @@ enum LandingLibrary {
         }
       }
     }
+    #endif
     if panel?.isVisible == true { scan() }
   }
   private func failure(_ msg: String) { note = msg }
@@ -321,10 +348,15 @@ enum LandingLibrary {
   private func scan() {
     guard !loading else { return }
     loading = true
+    #if !LOCAL_ONLY
     let extra = defaults.string(forKey: "extraPath") ?? ""
+    #endif
     let ticket = generation
     Task {
       let files = await Task.detached(priority: .utility) { () -> [LandingFile] in
+        #if LOCAL_ONLY
+        let list = LandingLibrary.files(LandingLibrary.folder)
+        #else
         var list = LandingLibrary.files(LandingLibrary.folder)
         if !extra.isEmpty && extra != LandingLibrary.folder.path {
           list += LandingLibrary.files(URL(fileURLWithPath: extra)).filter { f in
@@ -332,6 +364,7 @@ enum LandingLibrary {
             return type.conforms(to: .image) || type.conforms(to: .movie)
           }
         }
+        #endif
         var used = Set<URL>()
         return list.filter { used.insert($0.url.standardizedFileURL).inserted }.sorted {
           $0.date > $1.date
@@ -362,6 +395,9 @@ enum LandingLibrary {
     }
   }
   func tick(_ point: CGPoint, force: Bool = false) -> Bool {
+    #if LOCAL_ONLY
+    return false
+    #else
     guard let screen = NSScreen.screens.first(where: { $0.frame.contains(point) }) else {
       return false
     }
@@ -402,6 +438,7 @@ enum LandingLibrary {
       if panel?.isVisible != true || force { show(locked: force) }
     }
     return true
+    #endif
   }
   func show(locked: Bool = true, peek: Bool = false) {
     guard
@@ -459,7 +496,7 @@ enum LandingLibrary {
     locked = false
   }
   func choose(_ u: URL) {
-    let mods = NSEvent.modifierFlags
+    let mods = NSApp.currentEvent?.window === panel ? NSApp.currentEvent?.modifierFlags ?? [] : []
     if mods.contains(.shift), let anchor, let a = visible.firstIndex(where: { $0.id == anchor }),
       let b = visible.firstIndex(where: { $0.id == u })
     {
@@ -489,8 +526,13 @@ enum LandingLibrary {
   }
   func openSelected() {
     if let u = selected.first {
+      #if LOCAL_ONLY
+      dismiss()
+      FileEditor.shared.open([u])
+      #else
       NSWorkspace.shared.open(u)
       dismiss()
+      #endif
     }
   }
   func copy() {
@@ -610,6 +652,13 @@ private struct LandingTile: View {
 struct LandingView: View {
   @ObservedObject var model: Landing
   @AppStorage("look") var look = 0
+  private var importHint: String {
+    #if LOCAL_ONLY
+    return PF("点右上角 + 将副本导入本地侧边架。", "Use + to copy files to your local shelf.")
+    #else
+    return PF("点右上角 + 导入，或在设置中打开自动收集。", "Import with + or enable collection in Settings.")
+    #endif
+  }
   private var sections: [(String, [LandingFile])] {
     let all = model.visible
     var result = [(String, [LandingFile])]()
@@ -660,8 +709,7 @@ struct LandingView: View {
         ContentUnavailableView(
           model.query.isEmpty ? PF("还没有文件", "No files yet") : PF("没有找到", "No matches"),
           systemImage: "photo.on.rectangle.angled",
-          description: Text(
-            PF("点右上角 + 导入，或在设置中打开自动收集。", "Import with + or enable collection in Settings.")))
+          description: Text(importHint))
         Spacer()
       } else {
         ScrollViewReader { proxy in
