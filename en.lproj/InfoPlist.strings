@@ -1,0 +1,14 @@
+"CFBundleDisplayName" = "PaneFlow";
+"NSAccessibilityUsageDescription" = "Arrange the windows you select and open accessible items in Finder, the Dock and the menu bar.";
+"NSInputMonitoringUsageDescription" = "Recognize your configured shortcut and pointer gestures while other apps are active.";
+"NSScreenCaptureUsageDescription" = "Optional window previews and menu bar icons use still images processed on this Mac.";
+"NSAppleEventsUsageDescription" = "Read your Finder selection, export copies with Pages, Numbers or Keynote, and show or control playback in Music or Spotify when you connect them.";
+"NSCalendarsFullAccessUsageDescription" = "Show your next event in the clock card. PaneFlow only reads events and does not edit them.";
+"NSLocationUsageDescription" = "Show the current Wi-Fi network name in its info card. PaneFlow does not request your coordinates.";
+"NSLocationWhenInUseUsageDescription" = "Show the current Wi-Fi network name in its info card. PaneFlow does not request your coordinates.";
+"NSBluetoothAlwaysUsageDescription" = "Read battery levels reported for the selected Bluetooth output when you request them.";
+"NSDesktopFolderUsageDescription" = "Find screenshots on the Desktop and work with the files and folders you choose.";
+"NSDownloadsFolderUsageDescription" = "Find incoming AirDrop files in Downloads and work with files you select.";
+"NSDocumentsFolderUsageDescription" = "Browse folders, move selected files and save edited copies in Documents at your request.";
+"NSRemovableVolumesUsageDescription" = "Browse, move and edit files on removable drives that you select.";
+"NSNetworkVolumesUsageDescription" = "Browse, move and edit files in network folders that you select.";

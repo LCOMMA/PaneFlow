@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>zh-Hans</string>
+	</array>
+	<key>CFBundleExecutable</key>
+	<string>PaneFlow</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon.icns</string>
+	<key>CFBundleIdentifier</key>
+	<string>org.paneflow.Mac</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>PaneFlow</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.2.1</string>
+	<key>CFBundleVersion</key>
+	<string>3</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>PaneFlow files</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.folder</string>
+				<string>public.image</string>
+				<string>public.movie</string>
+				<string>public.audio</string>
+				<string>com.adobe.pdf</string>
+				<string>public.zip-archive</string>
+				<string>com.apple.iwork.pages.pages</string>
+				<string>com.apple.iwork.numbers.numbers</string>
+				<string>com.apple.iwork.keynote.key</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleDisplayName</key>
+	<string>PaneFlow</string>
+	<key>NSAccessibilityUsageDescription</key>
+	<string>Arrange the windows you select and open accessible items in Finder, the Dock and the menu bar.</string>
+	<key>NSInputMonitoringUsageDescription</key>
+	<string>Recognize your configured shortcut and pointer gestures while other apps are active.</string>
+	<key>NSScreenCaptureUsageDescription</key>
+	<string>Optional window previews and menu bar icons use still images processed on this Mac.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Read your Finder selection, export copies with Pages, Numbers or Keynote, and show or control playback in Music or Spotify when you connect them.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Show your next event in the clock card. PaneFlow only reads events and does not edit them.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Show the current Wi-Fi network name in its info card. PaneFlow does not request your coordinates.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Show the current Wi-Fi network name in its info card. PaneFlow does not request your coordinates.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Read battery levels reported for the selected Bluetooth output when you request them.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Find screenshots on the Desktop and work with the files and folders you choose.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Find incoming AirDrop files in Downloads and work with files you select.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Browse folders, move selected files and save edited copies in Documents at your request.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>Browse, move and edit files on removable drives that you select.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>Browse, move and edit files in network folders that you select.</string>
+</dict>
+</plist>

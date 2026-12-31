@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f5f1">
+<meta name="description" content="浮光 PaneFlow 0.2.1 测试版是一款 Mac 菜单栏工具。按显示器恢复布局、按应用排列窗口、跨 Mac 同步布局，或连按两次 Option 就地编辑文件。下载 macOS 通用版或源代码。">
+<title>浮光 PaneFlow · Mac 桌面工具</title>
+<link rel="canonical" href="https://paneflow.primhoneydew.chatgpt.site/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://paneflow.primhoneydew.chatgpt.site/">
+<meta property="og:site_name" content="浮光 PaneFlow">
+<meta property="og:title" content="浮光 PaneFlow · Mac 窗口管理与文件编辑">
+<meta property="og:description" content="用接缝调整窗口，换屏时自动恢复布局。支持中文和英文。下载 Mac 测试版、源码，或先看三段操作教程。">
+<meta property="og:image" content="https://paneflow.primhoneydew.chatgpt.site/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="浮光 PaneFlow · 窗口自由拼合，文件就地处理。">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="浮光 PaneFlow · Mac 窗口管理与文件编辑">
+<meta name="twitter:description" content="拖动接缝，让窗口一起调整大小。支持场景排列、换屏恢复和跨 Mac 同步。0.2.1 测试版与源码可下载。">
+<meta name="twitter:image" content="https://paneflow.primhoneydew.chatgpt.site/share.png">
+<meta name="twitter:image:alt" content="浮光 PaneFlow · Tile windows. Edit in place.">
+<link rel="icon" href="./Icon.png">
+<link rel="apple-touch-icon" href="./Icon.png">
+<script>
+try{
+ const lang=localStorage.getItem('pf.locale');
+ document.documentElement.lang=lang==='en'||(!lang&&!/^zh/i.test(navigator.language||'zh'))?'en':'zh-Hans';
+}catch(e){}
+</script>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#21211f;--secondary:#575752;--stone:#e7e6e1;--bone:#f7f6f2;--hair:#cecdc6;--mono:'SFMono-Regular','Menlo','Consolas',monospace;color-scheme:light;scroll-behavior:smooth;scroll-padding-top:25px}
+html[lang="en"] [lang="zh-Hans"],html[lang="zh-Hans"] [lang="en"]{display:none!important}
+body{margin:0;background:var(--bone);color:var(--ink);font:400 16px/1.7 -apple-system,BlinkMacSystemFont,'Helvetica Neue',Helvetica,Arial,'PingFang SC','Microsoft YaHei',sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button,a{font:inherit;color:inherit;appearance:none;-webkit-appearance:none;touch-action:manipulation}
+button{border:0;cursor:pointer;background:none;padding:0}
+a{text-decoration:none}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #a9772f;outline-offset:5px}
+::selection{color:white;background:#514b42}
+h1,h2,h3,p,figure,ul,ol,dl,dd{padding:0;margin:0}
+img,svg{display:block}
+ol,ul{list-style:none}
+.wrap{width:min(1176px,87.5%);margin-inline:auto}
+.brand,.head,.nav,.lang,.switch,.primary,.secondary,.btns,.line,.version,.foot{display:flex;align-items:center}
+.head{min-height:88px;justify-content:space-between;border-bottom:1px solid rgba(44,44,40,.17);gap:25px}
+.brand{gap:11px;font-weight:650;font-size:21px;letter-spacing:-.045em;line-height:1;white-space:nowrap}
+.brand>img{width:40px;border-radius:28%;box-shadow:0 0 0 1px #2221,0 1px 2px #0001}
+.brand b{font-weight:600;letter-spacing:.01em;margin-right:4px;font-size:19px}
+.nav{gap:clamp(23px,3.3vw,52px);margin-left:auto;margin-right:clamp(10px,2vw,34px);font-size:15px}
+.nav a,.lang{color:#494943;transition:color .2s,box-shadow .2s}
+.nav a:hover{color:black;box-shadow:0 1px currentColor}
+.lang{font-size:15px;gap:8px;padding:10px 0 10px 26px;position:relative}
+.lang:before{content:"";position:absolute;left:0;width:1px;height:16px;background:#b9b8b1}
+.lang:hover{color:#000}
+.mast{isolation:isolate;position:relative;background:linear-gradient(115deg,#f6f5f0 13%,#eeede8 49%,#d9d8d4);overflow:hidden;border-bottom:1px solid var(--hair)}
+.mast:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.5;background:radial-gradient(ellipse at 85% 0%,#ffffffe8,transparent 42%),radial-gradient(ellipse at 77% 91%,#c6c5bf,transparent 40%)}
+.hero{min-height:clamp(545px,44vw,638px);display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:54px 0 59px;position:relative}
+.intro{z-index:2;pointer-events:none}
+.intro>*{pointer-events:auto}
+.version{gap:12px;align-items:center;flex-wrap:wrap;font-size:14px;line-height:1.45;color:#42423e;font-weight:520}
+.version span:first-child{border:1px solid #85857e;border-radius:5px;padding:2px 8px;font:500 14px/1.45 var(--mono);display:inline-flex;gap:7px;align-items:center}
+.version i{height:5px;width:5px;border-radius:50%;background:#63655c}
+.version span:first-child b{font:inherit;font-family:inherit}
+h1{line-height:1.13;font-size:clamp(55px,5.45vw,76px);font-weight:650;letter-spacing:-.057em;margin:26px 0 22px}
+h1 [lang="zh-Hans"]{display:block;line-height:1.2;letter-spacing:-.04em;white-space:nowrap}
+h1 [lang="en"]{display:block;font-weight:600;line-height:1.01;letter-spacing:-.048em;font-size:1.09em}
+.lead{font-size:clamp(17px,1.4vw,19px);line-height:1.73;color:#51514c;max-width:464px;text-wrap:pretty}
+.lead [lang="en"]{line-height:1.56;display:block;max-width:435px}
+.btns{flex-wrap:wrap;gap:12px;margin-top:27px}
+.primary,.secondary{min-height:54px;gap:10px;justify-content:center;padding:12px 22px;border-radius:11px;border:1px solid transparent;font-size:16px;line-height:1.4;font-weight:550;transition:background-color .2s,color .2s,border-color .2s,transform .2s;white-space:nowrap}
+.primary{background:var(--ink);color:white;box-shadow:0 3px 6px #2221,inset 0 1px #fff2}
+.primary:hover{background:#000;transform:translateY(-2px)}
+.primary:active,.secondary:active{transform:translateY(1px)}
+.secondary{background:#fff2;border-color:#999991}
+.secondary:hover{background:var(--bone);border-color:#4d4d49;transform:translateY(-2px)}
+.primary svg{height:20px;width:19px;fill:currentColor}
+.secondary svg{height:19px;width:21px;flex-shrink:0}
+.build{font-size:14px;color:#55554e;font-weight:500;margin-top:15px}
+.notice{display:flex;gap:9px;align-items:flex-start;color:#55554e;font-size:14px;line-height:1.6;margin-top:9px;max-width:453px;text-wrap:pretty}
+.trust{display:flex;flex-wrap:wrap;column-gap:20px;row-gap:6px;align-items:center;font-size:14px;line-height:1.6;margin-top:15px;font-weight:540}
+.trust a{display:inline-flex;align-items:center;gap:6px;padding-block:3px}
+.trust a:hover,.trust a:focus-visible{text-decoration:underline;text-underline-offset:4px}
+.trust svg{flex:none}
+.setup details{margin-top:14px;border-block:1px solid #c9c8c0}
+.setup details summary{font-size:16px;line-height:1.5;padding-block:15px}
+.setup details p{padding-right:0;padding-bottom:14px;font-size:15px}
+.setup details p+p{margin-top:0}
+.permissions .about{font-size:16px}
+.permissions h2{overflow-wrap:anywhere}
+.mobile-tip{display:none;font-size:14px;color:var(--secondary);line-height:1.5;margin:12px 0 0}
+@media (max-width:700px) and (pointer:coarse){.mobile-tip{display:block}}
+.notice svg{flex:none;margin-top:3px}
+.notice a,.under,.lead a{border-bottom:1px solid currentColor}
+.notice a:hover,.under:hover,.lead a:hover{color:#111}
+.art{width:100%;margin-left:0;position:relative;pointer-events:none;user-select:none}
+.art svg{width:100%;height:auto;overflow:visible}
+.slice{transform-box:fill-box;transform-origin:50% 50%;animation:assemble .94s cubic-bezier(.16,.82,.3,1) both;will-change:transform}
+.slice.two{animation-delay:.11s}
+.slice.three{animation-delay:.22s}
+@keyframes assemble{from{opacity:0;transform:translate(var(--x),var(--y))}to{opacity:1;transform:none}}
+.glint{animation:shine 7s ease-in-out infinite}
+@keyframes shine{0%,60%{opacity:0}75%{opacity:.65}86%,100%{opacity:0}}
+.topics{padding-block:clamp(70px,7.6vw,108px) clamp(65px,7vw,98px)}
+.section-head{display:flex;justify-content:space-between;align-items:baseline;gap:28px;margin-bottom:44px}
+.kicker{font:500 14px/1.55 var(--mono);font-feature-settings:"tnum";letter-spacing:.025em;color:#6b6b64;white-space:nowrap}
+h2{font-size:clamp(34px,3.4vw,49px);font-weight:610;letter-spacing:-.05em;line-height:1.25;text-wrap:balance}
+h2 [lang=en]{letter-spacing:-.038em;line-height:1.13}
+.feature-set{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 38px}
+.feature-set li{border-top:1px solid var(--hair);padding:31px 0 42px;position:relative}
+.feature-set .figure{height:94px;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}
+.figure svg{width:130px;height:96px;overflow:visible;stroke-width:1.7;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.figure svg .ink{fill:var(--ink)}
+.figure svg .paper{fill:var(--bone)}
+.figure svg .dust{stroke:#9f9e95}
+.figure svg .lift{transform-origin:50% 50%;transition:transform .45s cubic-bezier(.2,.9,.3,1)}
+.feature-set li:hover .lift{transform:translateY(-5px)}
+.feature-set .kicker{align-self:flex-start;opacity:.9}
+h3{font-size:24px;font-weight:600;letter-spacing:-.035em;line-height:1.4;margin:0 0 13px}
+.feature-set p,.instructions p,.permissions dd,.faq p,.about{color:var(--secondary);text-wrap:pretty;overflow-wrap:anywhere}
+p [lang=en],dd [lang=en]{line-height:1.6}
+.shortcut{border-top:1px solid var(--hair);padding:29px 0 0;display:flex;align-items:center;gap:23px}
+.keys{display:flex;gap:5px}
+kbd{font:inherit;font-size:14px;line-height:1.2;font-weight:550;display:inline-block;padding:3px 7px;border-radius:5px;background:#fdfcf9;color:#393935;border:1px solid #d2d1cb;border-bottom-width:3px}
+.keys kbd{padding:7px 12px;border-radius:8px;font-size:23px}
+.setup{padding:clamp(64px,7vw,96px) 0;background:#e9e8e3;border-block:1px solid var(--hair)}
+.split{display:grid;grid-template-columns:34% 1fr;gap:7%}
+.split .kicker{display:block;margin:0 0 16px}
+.about{margin-top:18px;max-width:345px}
+.instructions{counter-reset:step}
+.instructions li{display:grid;grid-template-columns:45px 1fr;counter-increment:step;border-block-start:1px solid #cecdc6;padding:22px 0}
+.instructions li:first-child{border:0;padding-top:0}
+.instructions li:last-child{padding-bottom:0}
+.instructions li:before{content:'0' counter(step);font:500 14px/1.5 var(--mono);padding-top:5px;color:#66655f}
+.instructions h3{font-size:20px;margin-bottom:7px}
+.instructions p+p{margin-top:12px}
+.smart{padding-block:clamp(66px,7vw,96px);border-bottom:1px solid var(--hair);align-items:center}
+.smart .kicker{white-space:normal}
+.smart .about{margin-top:14px;max-width:365px}
+.devices{width:min(97%,345px);height:auto;margin-top:34px;overflow:visible}
+.devices .sample{transition:transform .45s ease}
+.devices:hover .sample{transform:translateY(-5px)}
+.smart .instructions h3{font-size:22px;letter-spacing:-.03em}
+.smart .instructions li{padding-block:26px}
+.smart .instructions li:first-child{padding-top:0}
+.smart .instructions li:last-child{padding-bottom:0}
+.smart .instructions li:before{padding-top:6px}
+.setup strong{font-weight:590;color:var(--ink)}
+code{display:inline-block;max-width:100%;font:500 14px/1.5 var(--mono);background:#00000008;color:var(--ink);padding:2px 5px;border-radius:5px;overflow-wrap:anywhere}
+.download-file{display:flex;flex-wrap:wrap;gap:12px 22px;margin-top:22px;font-size:15px}
+.permissions .kicker{white-space:normal;overflow-wrap:anywhere}.permissions{padding-block:clamp(64px,7vw,96px)}
+.permissions dl{display:grid;grid-template-columns:1fr 1fr;gap:30px 40px}
+.permissions dt{font-size:18px;font-weight:600;letter-spacing:-.025em;margin-bottom:9px}
+.permissions dd{margin:0}
+.permissions dl>div{border-top:1px solid var(--hair);padding-top:19px}
+.faq{padding:clamp(64px,7vw,96px) 0;border-top:1px solid var(--hair)}
+details{border-block-end:1px solid var(--hair)}
+details:first-child{border-top:1px solid var(--hair)}
+summary{list-style:none;padding:21px 40px 21px 0;position:relative;cursor:pointer;font-weight:550;line-height:1.42;font-size:19px;letter-spacing:-.024em}
+summary::-webkit-details-marker{display:none}
+summary::before,summary::after{content:"";position:absolute;right:4px;top:50%;background:currentColor;width:15px;height:1.5px;transition:transform .25s}
+summary::after{transform:rotate(90deg)}
+details[open] summary::after{transform:rotate(0)}
+details>p{padding:0 30px 21px 0}
+footer{background:var(--ink);color:#f6f3ec}
+.foot{min-height:128px;justify-content:space-between;flex-wrap:wrap;gap:25px;padding-block:34px}
+.foot nav{display:flex;gap:20px;flex-wrap:wrap;align-items:center;font-size:15px;color:#d2d1cb}
+.foot nav a:hover{color:white}
+@media (max-width:1080px){
+ .wrap{width:89%}.hero{grid-template-columns:54% 46%}
+ .feature-set{column-gap:29px}.intro .lead{max-width:94%}
+ .intro .btns{gap:10px}.primary,.secondary{padding-inline:17px}
+ .permissions dl{grid-template-columns:1fr;gap:20px}
+ .nav{gap:26px;margin-right:8px}
+ .nav .hide-narrow{display:none}
+}
+@media (max-width:840px){
+ .wrap{width:90%}.head{min-height:76px;gap:18px}.brand{font-size:19px;gap:9px}.brand>img{width:36px}.brand b{font-size:17px}
+ .nav{gap:20px;font-size:14px}.nav .hide-narrow{display:none}.lang{padding-left:18px;font-size:14px}
+ .hero{padding:58px 0 64px;min-height:auto;grid-template-columns:56% 44%}
+ h1{font-size:clamp(42px,6vw,52px)}
+
+ .feature-set{grid-template-columns:1fr 1fr}
+ .intro .btns{gap:8px}.primary,.secondary{padding-inline:14px;font-size:15px}.notice{max-width:95%}
+ .split{grid-template-columns:30% 1fr;gap:6%}
+ .section-head{margin-bottom:36px}
+}
+@media (max-width:730px){
+ .wrap{width:88%}.head{gap:15px;min-height:70px}.brand>img{width:33px}.brand{font-size:18px;letter-spacing:-.03em}.brand b{font-size:16px}
+ .nav{display:none}.lang{padding:11px 0}.lang:before{display:none}
+ .hero{display:flex;flex-direction:column;align-items:stretch;padding-top:46px;padding-bottom:8px}
+ .intro .lead{max-width:470px;font-size:17px}.notice{max-width:450px}
+ h1{font-size:clamp(42px,10.9vw,63px);margin:22px 0 17px}
+ .art{width:100%;max-width:475px;margin:-5px auto 0}
+ .intro .btns{margin-top:24px;gap:11px}.primary,.secondary{font-size:16px;min-height:52px;padding-inline:18px}
+ .version{gap:9px}
+ .section-head{flex-direction:column-reverse;gap:14px;margin-bottom:33px}
+ .feature-set li{padding-block:22px 28px}.feature-set .figure{height:78px;margin-bottom:18px}.figure svg{width:111px;height:81px}
+ h3{font-size:22px}
+ .topics,.setup,.permissions,.faq,.smart{padding-block:52px}
+ .smart .about{max-width:510px}
+ .devices{width:min(94%,295px);margin:28px auto 36px}
+ .smart .instructions h3{font-size:20px}
+ .smart .instructions li{padding-block:22px}
+ .split{display:block}.split>div:first-child{margin-bottom:31px}
+ .about{max-width:500px;margin-top:14px}.split .kicker{margin-bottom:14px}
+ .instructions li{grid-template-columns:36px 1fr}
+ .shortcut{gap:15px;align-items:flex-start}.keys kbd{padding:5px 8px;font-size:18px}
+ details>p{padding-right:0}summary{font-size:18px}
+ .foot{align-items:flex-start;flex-direction:column}.foot nav{gap:12px 18px}
+}
+@media (max-width:550px){
+ .feature-set{grid-template-columns:1fr}
+ .feature-set li{padding:23px 0 28px}
+ .feature-set .figure{height:68px;margin-bottom:12px}
+ .feature-set .figure svg{width:96px;height:70px}
+ .feature-set h3{margin-bottom:8px}
+ .intro .btns{gap:9px;display:grid;grid-template-columns:auto auto;justify-content:start}
+ .primary,.secondary{min-height:51px;font-size:15px;padding:11px 16px;gap:8px}
+ .notice{line-height:1.5}
+
+ html:lang(en) .primary,html:lang(en) .secondary{font-size:15px;padding-inline:13px;gap:7px}
+}
+@media (max-width:390px){
+ .wrap{width:89%}.primary,.secondary{padding-inline:12px}.version{font-size:14px;gap:8px}
+ h1{font-size:clamp(36px,11vw,43px)}
+ .intro .btns{grid-template-columns:1.08fr 1fr;justify-content:normal;gap:8px}
+ html:lang(en) .primary,html:lang(en) .secondary{font-size:14px;padding-inline:7px;gap:5px}
+ .primary svg,.secondary svg{width:16px}.notice{gap:6px}
+}
+@media (max-width:345px){.secondary svg{display:none}.intro .btns a{padding-inline:4px;font-size:14px}.intro .btns .primary svg{display:none}.brand{font-size:17px}.brand b{font-size:15px}.lang svg{display:none}}
+@media (prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+
+.watch{background:#252523;color:var(--bone);padding-block:clamp(58px,6.4vw,88px)}
+.watch .section-head{align-items:center;margin-bottom:37px}
+.watch .kicker{color:#c0bfb8;white-space:normal}
+.walkthrough{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(280px,1fr);gap:5%;align-items:center}
+.player{overflow:hidden;border-radius:13px;position:relative;background:#101010;box-shadow:0 12px 30px #10100e2b;border:1px solid #ffffff21}
+#movie{width:100%;height:auto;display:block;aspect-ratio:16/10;object-fit:contain}
+#movie:focus-visible{outline:3px solid #efefeb;outline-offset:-5px}
+.movie-cue{display:flex;justify-content:center;align-items:baseline;gap:14px;margin-top:20px;font-size:16px;color:#eeece4;line-height:1.5}
+.movie-cue:empty{display:none}
+.movie-cue b{font:500 14px/1.5 var(--mono);color:#bdbbb2;white-space:nowrap}
+.movie-cue span{max-width:100%;text-wrap:balance}
+@media(max-width:1140px){.movie-cue{min-height:3em;margin-top:14px}}
+@media(max-width:960px) and (min-width:731px),(max-width:450px){.movie-cue{justify-content:start;gap:12px}}
+@media(max-width:355px){html[lang="en"] .movie-cue{min-height:4.5em}}
+.chapters{border-bottom:1px solid #ffffff38}
+.chapters button{display:grid;grid-template-columns:25px 1fr 33px;align-items:baseline;gap:12px;width:100%;text-align:left;padding-block:23px;border-top:1px solid #ffffff38;transition:color .22s,border-color .22s}
+.chapters .index{font:500 14px/1.4 var(--mono);color:#b3b3aa}
+.caption{display:block}
+.caption strong{display:block;font-size:20px;font-weight:550;line-height:1.33;letter-spacing:-.025em;color:#e1e0da}
+.caption>span{display:block;margin-top:9px;color:#bebdb5;line-height:1.58}
+.chapters button[aria-pressed="true"]{border-top-color:#f4ece1}
+.chapters [aria-pressed="true"] strong,.chapters button:hover strong{color:#fff}
+.chapters [aria-pressed="true"] .caption>span{color:#d6d5ce}
+.play{position:relative;top:1px;width:32px;height:32px;border-radius:50%;border:1px solid #ffffff73;display:grid;place-items:center;align-self:center;transition:.2s}
+.play:after{content:'';width:0;height:0;border-left:8px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent;margin-left:2px}
+.chapters button[aria-pressed="true"] .play,.chapters button:hover .play{color:#21211f;background:#f4ece1;border-color:#f4ece1}
+.fallback{padding-top:20px}
+.fallback a:hover{color:white}
+.intro .notice{font-size:16px}
+.intro .notice svg{margin-top:5px}
+@media(max-width:950px){.walkthrough{gap:4%;grid-template-columns:minmax(0,1.62fr) minmax(268px,1fr)}.chapters button{padding-block:16px;gap:8px}.caption strong{font-size:18px}
+ .chapters button:not([aria-pressed="true"]) .caption>span{display:none}
+ .watch .section-head{margin-bottom:29px}.watch .kicker{white-space:normal}
+}
+@media(max-width:730px){
+ .head .nav{display:flex;margin:0 0 0 auto}.head .nav a:not([href="#watch"]){display:none}
+ .walkthrough{display:block}.chapters{margin-top:24px}
+ .chapters button{gap:12px;padding-block:19px}
+ .watch .section-head{align-items:flex-start;gap:12px;margin-bottom:23px}
+ .watch{padding-block:48px}.player{border-radius:10px}
+
+ .intro .notice{font-size:16px}
+ .art{transform:scale(.9);margin-top:-1px}
+}
+@media(max-width:365px){.head .nav{display:none}}
+.lockup{display:flex;align-items:center;gap:5px}.wordmark{display:block;width:145px;height:auto;aspect-ratio:713/80}
+@media(max-width:1050px){.wordmark{width:126px}}
+@media(max-width:640px){.wordmark{width:clamp(96px,30vw,128px)}.brand .lockup b{margin-right:1px}.lockup{gap:5px}}
+</style>
+</head>
+<body id="home">
+<main>
+<div class="mast">
+<header class="wrap head">
+<a href="#home" class="brand"><img src="./PaneFlow.svg" width="40" alt=""><span class="lockup"><b lang="zh-Hans">浮光</b><img class="wordmark" src="./Wordmark.svg" alt="PaneFlow" width="143" height="16"></span></a>
+<nav class="nav">
+<a href="#watch"><span lang="zh-Hans">教程</span><span lang="en">Guides</span></a>
+<a href="#smart"><span lang="zh-Hans">智能布局</span><span lang="en">Smart layouts</span></a>
+<a href="#features"><span lang="zh-Hans">功能</span><span lang="en">Features</span></a>
+<a href="#setup"><span lang="zh-Hans">安装与使用</span><span lang="en">Get started</span></a>
+<a href="#privacy" class="hide-narrow"><span lang="zh-Hans">隐私</span><span lang="en">Privacy</span></a>
+<a href="#faq"><span lang="zh-Hans">常见问题</span><span lang="en">FAQ</span></a>
+</nav>
+<button type="button" class="lang" id="language" aria-label="Switch to English"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.1" ry="10"/><path d="M2 12h20M4 6.5q8 3 16 0M4 17.5q8-3 16 0"/></svg><span id="language-name">English</span></button>
+</header>
+<section class="wrap hero" id="download">
+<div class="intro">
+<div class="version"><span>0.2.1 <b lang="zh-Hans">测试版</b><b lang="en">Beta</b></span><i></i><span lang="zh-Hans">Mac 菜单栏工具</span><span lang="en">Mac menu bar utility</span></div>
+<h1><span lang="zh-Hans">窗口自由拼合，<br>文件就地处理。</span><span lang="en">Tile windows.<br>Edit in place.</span></h1>
+<p class="lead"><span lang="zh-Hans">把窗口拖到一起。开启<a href="#smart">智能布局</a>，换屏时自动恢复排列。在访达里选中文件，连按两次 Option，直接裁图、剪视频或给 PDF 签名。</span><span lang="en">Snap windows together. Turn on <a href="#smart">Smart layouts</a> to restore them when you switch displays. Select a file in Finder and double-tap Option to crop a photo, trim a clip or sign a PDF.</span></p>
+<p class="build">macOS 14+ &nbsp;·&nbsp; <span style="white-space:nowrap">Apple silicon + Intel</span></p>
+<div class="btns">
+<a class="primary" href="./PaneFlow-Mac.zip" download="PaneFlow-Mac.zip" aria-describedby="signing">
+<svg aria-hidden="true" viewBox="0 0 24 26"><path d="M17.8 0c.16 1.48-.39 3.1-1.28 4.15C15.55 5.3 14 6.12 12.53 6c-.12-1.43.49-2.97 1.35-4.01C14.84.85 16.59.04 17.8 0ZM22.65 18.84c-.49 1.39-1.09 2.58-1.8 3.57-1.38 1.95-2.88 4.04-5.02 3.35-1.01-.33-1.99-.92-3.43-.92-1.67 0-2.59.62-3.68.94-2.02.61-3.5-1.33-5-3.48C.6 17.77-.35 11.25 3.27 7.91c1.15-1.05 2.63-1.6 4.04-1.6 1.66 0 3.18 1.15 4.49 1.15 1.38 0 2.94-1.2 4.9-1.2 1.41 0 3.4.36 4.95 2.34-4.36 2.55-3.73 8.41 1 10.24Z"/></svg>
+<span lang="zh-Hans">下载 Mac 版</span><span lang="en">Get for Mac</span></a>
+<a class="secondary" href="./PaneFlow-Source.zip" download="PaneFlow-Source.zip">
+<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15L10 21"/></svg><span lang="zh-Hans">下载源码</span><span lang="en">Source code</span></a>
+</div>
+<div class="notice" id="signing">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="8"/><path d="M10 9v5m0-9v2"/></svg>
+<p><span lang="zh-Hans">测试版尚未通过 Apple 公证，macOS 可能阻止打开。<a href="#setup">查看安装步骤</a></span><span lang="en">This beta has no Apple notarization. macOS may block it. <a href="#setup">Installation guide</a></span></p>
+</div>
+<div class="trust"><a href="#privacy"><svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><path d="M8 1.3 14 3.6v4.8c0 3.5-2.3 6-6 8.2-3.7-2.2-6-4.7-6-8.2V3.6Z"/><path d="m5 8.6 2.3 2.3 4-4.4"/></svg><span lang="zh-Hans">本机处理与隐私</span><span lang="en">Privacy &amp; local data</span></a><a href="https://github.com/LCOMMA/PaneFlow">GitHub · MIT ↗</a></div>
+<p class="mobile-tip"><span lang="zh-Hans">现在可以看教程。安装时，请在 Mac 上打开本页。</span><span lang="en">Watch the guides here. Open this page on a Mac to install.</span></p>
+</div>
+<figure class="art" aria-hidden="true">
+<svg viewBox="43 32 525 463" fill="none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="slab" x1="0" y1="0" x2="1" y2=".36"><stop stop-color="#4a4b48"/><stop offset=".22" stop-color="#383936"/><stop offset=".54" stop-color="#222321"/><stop offset="1" stop-color="#141513"/></linearGradient>
+ <linearGradient id="metal" x1="0" y1=".08" x2=".15" y2=".95"><stop stop-color="#ebeae4"/><stop offset=".16" stop-color="#9c9d98"/><stop offset=".6" stop-color="#474844"/><stop offset="1" stop-color="#0f100f"/></linearGradient>
+ <linearGradient id="extrude"><stop stop-color="#7a7b77"/><stop offset=".016" stop-color="#151613"/><stop offset=".55" stop-color="#050605"/><stop offset=".966" stop-color="#343431"/><stop offset="1" stop-color="#6a6b64"/></linearGradient>
+ <linearGradient id="glow"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".28" stop-color="#fff" stop-opacity=".55"/><stop offset=".315" stop-color="#fff" stop-opacity=".1"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <pattern id="ruler" width="32" height="32" patternUnits="userSpaceOnUse" patternTransform="skewY(-15)"><path d="M1 0v2m-1-1h2" stroke="#7f807a" stroke-width=".85"/></pattern>
+ <radialGradient id="fall"><stop offset="44%" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+ <mask id="fade"><rect width="620" height="516" fill="url(#fall)"/></mask>
+ <filter id="shade" x="-70%" y="-90%" width="260%" height="370%"><feGaussianBlur stdDeviation="18"/></filter>
+ <filter id="close" x="-50%" y="-70%" width="220%" height="290%"><feGaussianBlur stdDeviation="5"/></filter>
+ <filter id="tooth" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".81" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+ <g id="dots">
+  <circle cx="18" cy="17" r="3.2" fill="#f9f4e9"/><circle cx="29" cy="17" r="3.2" fill="#eeebe2" opacity=".55"/><circle cx="40" cy="17" r="3.2" fill="#eeebe2" opacity=".27"/>
+ </g>
+ <g id="cross" stroke="#585a55" stroke-width="1.3"><path d="M-6 0H6M0-6V6"/></g>
+ <g id="pane">
+  <rect x="-17" y="23" width="364" height="102" rx="14" opacity=".42" fill="#161712" filter="url(#shade)"/>
+  <rect x="-7" y="15" width="355" height="99" rx="10" opacity=".51" fill="#10100e" filter="url(#close)"/>
+  <rect x="-4" y="7" width="354" height="101" rx="10" fill="url(#extrude)"/>
+  <rect x="-1" y="1" width="354" height="101" rx="9" fill="#0f110f" stroke="#b1b1aa" stroke-opacity=".78"/>
+  <rect width="354" height="101" rx="9" fill="url(#slab)" stroke="url(#metal)" stroke-width="1.65"/>
+  <rect x="1.7" y="1.7" width="350.6" height="97.6" rx="7.7" stroke="white" stroke-width=".8" opacity=".12"/>
+  <rect x="3" y="3" width="348" height="95" rx="7" filter="url(#tooth)" opacity=".087"/>
+  <rect class="glint" width="354" height="101" rx="9" fill="url(#glow)" opacity=".06"/>
+ </g>
+</defs>
+<rect width="620" height="516" fill="url(#ruler)" mask="url(#fade)" opacity=".5"/>
+<g fill="none" stroke="#72736e" stroke-width=".85" opacity=".4" mask="url(#fade)">
+<path d="M84 88v400M138 65v365M291 55v406M493 37v377M534 58v349M26 198 600 45M21 302l564-150M26 402l570-170M24 503l544-162" />
+</g>
+<g stroke-width=".9" stroke="#a09f98" opacity=".7"><path d="M84 117v44M84 124l475-126M551 205v117M122 499l446-130" stroke-dasharray="4 5"/></g>
+<g opacity=".78"><use href="#cross" x="84" y="124"/><use href="#cross" x="534" y="205"/><use href="#cross" x="493" y="391"/><use href="#cross" x="84" y="386"/></g>
+<g class="slice three" style="--x:-35px;--y:41px">
+<g transform="matrix(1,-.298,0,1,84,369)">
+ <rect x="-16" y="26" width="190" height="102" rx="10" filter="url(#shade)" opacity=".42" fill="#171713"/>
+ <rect x="-7" y="15" width="187" height="99" rx="9" filter="url(#close)" opacity=".5" fill="#101010"/>
+ <rect x="-4" y="7" width="186" height="101" rx="9" fill="url(#extrude)"/>
+ <rect x="-1" y="1" width="186" height="101" rx="9" fill="#0f110f" stroke="#b1b1aa" stroke-opacity=".75"/>
+ <rect width="186" height="101" rx="9" fill="url(#slab)" stroke="url(#metal)" stroke-width="1.7"/>
+ <rect x="2" y="2" width="182" height="97" filter="url(#tooth)" opacity=".1"/>
+ <rect x="1.7" y="1.7" width="182.6" height="97.6" rx="7" stroke="white" opacity=".12"/>
+ <use href="#dots"/>
+ <path d="M15 33H171" stroke="#fff" opacity=".12"/>
+ <g stroke="#e3e3df" opacity=".4"><rect x="15" y="49" width="46" height="36" rx="3"/><rect x="68" y="49" width="46" height="36" rx="3"/><rect x="121" y="49" width="49" height="36" rx="3"/></g>
+ <path d="M16 78 31 63 40 71 45 66 60 82M69 80l20-21 9 9 4-4 11 11M122 82l19-17 5 4 9-10 14 17" stroke="#eee" opacity=".48"/>
+ <circle cx="49" cy="58" r="3" fill="#eee" opacity=".45"/>
+</g>
+</g>
+<g class="slice two" style="--x:56px;--y:24px">
+<g transform="matrix(1,-.273,0,1,296,242)">
+ <rect x="-17" y="25" width="249" height="92" rx="11" filter="url(#shade)" opacity=".46" fill="#151411"/>
+ <rect x="-8" y="15" width="235" height="88" rx="8" filter="url(#close)" opacity=".51" fill="#161612"/>
+ <rect x="-4" y="7" width="238" height="91" rx="9" fill="url(#extrude)"/>
+ <rect x="-1" y="1" width="238" height="91" rx="9" fill="#161613" stroke="#b1b1aa" stroke-opacity=".75"/>
+ <rect width="238" height="91" rx="9" fill="url(#slab)" stroke="url(#metal)" stroke-width="1.7"/>
+ <rect x="2" y="2" width="234" height="87" filter="url(#tooth)" opacity=".1"/>
+ <rect x="1.7" y="1.7" width="234.6" height="87.6" rx="7" stroke="white" opacity=".12"/>
+ <use href="#dots"/>
+ <g stroke-linecap="round" stroke="white"><path d="M16 42h82" stroke-width="4" opacity=".73"/><path d="M16 57h195M16 66h128M16 75h154" opacity=".26" stroke-width="2.4"/></g>
+</g>
+</g>
+<g class="slice" style="--x:4px;--y:-36px">
+<g transform="matrix(1,-.259,0,1,138,147)">
+ <use href="#pane"/>
+ <use href="#dots"/>
+ <path d="M15 32H339M105 33v53" stroke="white" opacity=".12"/>
+ <path d="M17 49H81M17 61H61M17 73H71" stroke="white" opacity=".34" stroke-width="3.5" stroke-linecap="round"/>
+ <g stroke="#eee" fill="none" opacity=".62" stroke-width="1.4">
+ <rect x="124" y="45" width="56" height="38" rx="4"/><path d="M152 45V83"/>
+ <rect x="199" y="45" width="56" height="38" rx="4"/><path d="M230 45v38m0-19h25"/>
+ <rect x="274" y="45" width="56" height="38" rx="4"/><path d="M302 45v38m-28-19h56"/></g>
+ <rect x="200" y="46" width="29" height="36" rx="3" fill="#f0ede4" opacity=".83"/>
+</g>
+</g>
+<g transform="translate(345 196) rotate(-8)">
+ <path d="M1 0v41l9-9 8 17 9-4-8-16 14-1Z" fill="#222" opacity=".42" transform="translate(0 6)" filter="url(#close)"/>
+ <path d="M1 0v41l9-9 8 17 9-4-8-16 14-1Z" fill="#171715" stroke="#f9f8f1" stroke-width="2.8" stroke-linejoin="round"/>
+</g>
+</svg>
+</figure>
+</section>
+</div>
+<section class="watch" id="watch">
+<div class="wrap">
+<div class="section-head"><h2><span lang="zh-Hans">看一遍，试一遍。</span><span lang="en">Three ways to get started.</span></h2><span class="kicker"><span lang="zh-Hans">操作动画示意 · 非实机录屏 · 静音</span><span lang="en">Silent animations · Not screen recordings</span></span></div>
+<div class="walkthrough">
+<div>
+<div class="player">
+<video controls playsinline preload="none" muted width="1280" height="800" poster="./windows.jpg" src="./windows.mp4" id="movie" aria-label="磁吸排布" aria-describedby="movie-cue"></video>
+</div>
+<div class="movie-cue" id="movie-cue" aria-live="polite" aria-atomic="true"></div>
+</div>
+<div class="chapters">
+<button type="button" data-movie="windows" aria-controls="movie" aria-pressed="true">
+<span class="index">01</span>
+<span class="caption"><strong><span lang="zh-Hans">拼合三个窗口</span><span lang="en">Group three windows</span></strong>
+<span lang="zh-Hans">拖近两个窗口，再把第三个接在右下方。移动分隔线，整组一起收起。</span><span lang="en">Snap two windows together, add one below the right pane, drag the divider and minimize the group.</span></span>
+<span class="play" aria-hidden="true"></span></button>
+<button type="button" data-movie="folders" aria-controls="movie" aria-pressed="false">
+<span class="index">02</span>
+<span class="caption"><strong><span lang="zh-Hans">拖到深层文件夹</span><span lang="en">File into a subfolder</span></strong>
+<span lang="zh-Hans">在访达拖住文件，悬停展开子目录。松手移动，按住 Option 再松手可复制。</span><span lang="en">Hover over a folder to expand it. Release to move, or hold Option as you release to copy.</span></span>
+<span class="play" aria-hidden="true"></span></button>
+<button type="button" data-movie="editor" aria-controls="movie" aria-pressed="false">
+<span class="index">03</span>
+<span class="caption"><strong><span lang="zh-Hans">裁剪照片，保留原件</span><span lang="en">Crop a copy</span></strong>
+<span lang="zh-Hans">选中图片，连按两次 Option，选取裁剪范围，在原图旁另存副本。</span><span lang="en">Select a picture, tap Option twice, crop the image and save a copy next to the original.</span></span>
+<span class="play" aria-hidden="true"></span></button>
+</div>
+</div>
+<p class="fallback" hidden id="player-note"><a class="under" href="./windows.mp4" id="watch-file"><span lang="zh-Hans">直接打开 MP4 教程</span><span lang="en">Open the MP4 directly</span></a></p>
+<noscript><p class="fallback"><a class="under" href="./folders.mp4"><span lang="zh-Hans">投放文件</span><span lang="en">File into a subfolder</span></a> &nbsp; <a class="under" href="./editor.mp4"><span lang="zh-Hans">裁剪副本</span><span lang="en">Crop a copy</span></a></p></noscript>
+</div>
+</section>
+<section class="wrap split smart" id="smart">
+<div>
+<span class="kicker"><span lang="zh-Hans">三项可选功能</span><span lang="en">THREE OPT-IN FEATURES</span></span>
+<h2><span lang="zh-Hans">智能布局</span><span lang="en">Smart layouts</span></h2>
+<p class="about"><span lang="zh-Hans">在家用笔记本，到办公室接上大屏，各有一套熟悉的排列。打开浮光的「设置」，在「智能布局」里按需开启。三项功能默认关闭。</span><span lang="en">Keep one layout for your laptop at home and another for the monitor at work. Open Smart layouts in PaneFlow Settings. All three features are off by default.</span></p>
+<svg class="devices" viewBox="0 0 352 182" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="desktop-aluminum" x1="0" x2=".95" y1="0" y2=".7">
+      <stop stop-color="#ededeb"/><stop offset=".5" stop-color="#c9c9c4"/><stop offset="1" stop-color="#e4e3df"/>
+    </linearGradient>
+    <linearGradient id="desktop-glass" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#413f3b"/><stop offset="1" stop-color="#141413"/>
+    </linearGradient>
+    <radialGradient id="desktop-floor">
+      <stop stop-color="#332e22" stop-opacity=".23"/><stop offset="1" stop-color="#332e22" stop-opacity="0"/>
+    </radialGradient>
+    <g id="desk-layout">
+      <rect width="109" height="111" rx="5" fill="#f8f6ee"/><path stroke="#cbc9c4" d="M0 15H109"/>
+      <path d="M7 8h.1M13 8h.1M19 8h.1" stroke="#787771" stroke-width="3"/>
+      <rect x="10" y="24" width="89" height="48" rx="3" fill="#dbdad4"/>
+      <path d="M10 68l20-25 24 20 18-25 27 30v1q0 3-3 3H13q-3 0-3-3z" fill="#adada7"/>
+      <circle cx="49" cy="38" r="6" fill="#f8f6ee"/>
+      <path d="M11 83h58M11 90h84M11 97h40" stroke="#9a9a94" stroke-width="2"/>
+      <rect x="115" width="80" height="53" rx="5" fill="#d1d0ca"/>
+      <path d="M124 12h14M124 22h57M124 29h45M124 36h39" stroke="#777873" stroke-width="2.5"/>
+      <rect x="115" y="59" width="80" height="52" rx="5" fill="#494945"/>
+      <path d="M124 74h13m7 0h21M124 83h46M124 92h18m7 0h6" stroke="#d3d2ce" stroke-width="2.25"/>
+    </g>
+  </defs>
+  <ellipse cx="174" cy="168" rx="175" ry="11" fill="url(#desktop-floor)"/>
+  <path d="M100 121h38l5 41H95zM84 162h70l7 4H77z" fill="url(#desktop-aluminum)" stroke="#a2a29c"/>
+  <rect x="5" y="5" width="229" height="136" rx="10" fill="url(#desktop-glass)" stroke="#393936" stroke-width="1.7"/>
+  <circle cx="119" cy="10" r="1" fill="#71716a"/>
+  <use href="#desk-layout" transform="translate(16 15) scale(1.06)"/>
+  <g class="sample">
+    <rect x="173" y="67" width="162" height="100" rx="7" fill="url(#desktop-glass)" stroke="#9e9d98" stroke-width="1.5"/>
+    <use href="#desk-layout" transform="translate(181 75) scale(.75)"/>
+    <path d="M161 165h186q-2 8-12 8H173q-10 0-12-8Z" fill="url(#desktop-aluminum)" stroke="#a2a29c"/>
+    <path d="M239 165q0 3 5 3h20q5 0 5-3" fill="#989892"/>
+  </g>
+</svg>
+</div>
+<ol class="instructions">
+<li><div>
+<h3><span lang="zh-Hans">换屏后恢复布局</span><span lang="en">Restore layouts by display</span></h3>
+<p><span lang="zh-Hans">把同一桌面上的窗口排好，保存布局并关联到显示器。开启自动恢复后，每次插拔或切换显示器，浮光都会等屏幕稳定，再按方案排列已打开的窗口。</span><span lang="en">Save a layout on one desktop, link it to a display and turn on automatic restore. When you connect, disconnect or switch displays, PaneFlow waits for the screens to settle before arranging open windows.</span></p>
+</div></li>
+<li><div>
+<h3><span lang="zh-Hans">按当前应用排列窗口</span><span lang="en">Match a layout to an app</span></h3>
+<p><span lang="zh-Hans">点「智能排列一次」，浮光会根据前台应用和可用窗口识别写作、编程、研究或会议场景。想固定用某套布局，点「将应用绑定到布局」，选好方案后按需开启自动排列。</span><span lang="en">Click Arrange once. PaneFlow uses the frontmost app and open windows to recognize writing, coding, research or meetings. To use a saved layout, click Link an app to a layout. You can also turn on automatic arrangement.</span></p>
+</div></li>
+<li><div>
+<h3><span lang="zh-Hans">在两台 Mac 间同步布局</span><span lang="en">Sync layouts across Macs</span></h3>
+<p><span lang="zh-Hans">在两台 Mac 上分别点「选择文件夹并启用」，选择 iCloud 云盘或其他同步服务中的同一个私人文件夹。布局的更改和删除会双向同步。布局不含文档或窗口标题。</span><span lang="en">Click Choose Folder and Enable on both Macs. Pick the same private folder in iCloud Drive or another sync service. Layout changes and deletions sync both ways. PaneFlow never uploads your documents or window titles.</span></p>
+</div></li>
+</ol>
+</section>
+<section class="wrap topics" id="features">
+<div class="section-head">
+<h2><span lang="zh-Hans">六个工具，一个菜单栏图标。</span><span lang="en">Six tools. One menu bar icon.</span></h2>
+<span class="kicker"><span lang="zh-Hans">简体中文 / 英语</span><span lang="en">English / Simplified Chinese</span></span>
+</div>
+<ol class="feature-set">
+<li>
+<div class="figure" aria-hidden="true">
+<svg viewBox="0 0 135 98">
+<rect x="7" y="11" width="117" height="76" rx="10" stroke-dasharray="2 5" class="dust"/>
+<rect x="13" y="17" width="61" height="64" rx="5" class="ink"/><path stroke="#fff" d="M19 26h2m5 0h2m5 0h2"/>
+<rect x="80" y="17" width="38" height="29" rx="5"/><rect class="lift paper" x="80" y="52" width="38" height="29" rx="5"/>
+<path class="paper" d="M65 44v22l5-5 4 9 5-2-4-9 7-1Z"/>
+</svg><span class="kicker">01</span>
+</div>
+<h3><span lang="zh-Hans">磁吸窗口</span><span lang="en">Window groups</span></h3>
+<p><span lang="zh-Hans">拖动标题栏靠近另一个窗口，出现吸附光带后松手。拖动接缝调整比例，把整组移走、最小化或保存成布局方案。按住 Option 拖动可暂时取消吸附。</span><span lang="en">Drag a title bar near another window and release when the edges glow. Drag the seam to resize. Move, minimize or save the group as a layout. Hold Option to skip snapping.</span></p>
+</li>
+<li>
+<div class="figure" aria-hidden="true">
+<svg viewBox="0 0 135 98">
+<path d="M9 68V24q0-5 5-5h21l9 9h27q5 0 5 5v35q0 5-5 5H14q-5 0-5-5Z"/>
+<path d="M10 36h65M18 45h19M18 54h13"/>
+<path class="paper" d="M42 78V36q0-5 5-5h20l9 9h34q5 0 5 5v33q0 5-5 5H47q-5 0-5-5Z"/>
+<path d="M43 48h72"/>
+<g class="lift"><path class="ink" d="M79 14h26l13 13v34H79Z"/><path stroke="#fff" d="M84 35h27M84 42h27M84 49h19M105 16v11h11"/></g>
+<path class="ink" d="M42 52h73l-9 29H35Z"/>
+</svg><span class="kicker">02</span>
+</div>
+<h3><span lang="zh-Hans">访达文件投放</span><span lang="en">Folder navigation</span></h3>
+<p><span lang="zh-Hans">把文件停在目标文件夹上，等子目录展开后继续往里拖。可以按名称搜索、新建文件夹，或按住 Option 复制。放错位置就撤销上一次投放。</span><span lang="en">Hover over a folder as you drag to open the next level. Search by name, create a folder or hold Option to copy. Undo the last drop if it landed in the wrong place.</span></p>
+</li>
+<li>
+<div class="figure" aria-hidden="true">
+<svg viewBox="0 0 135 98">
+<g class="lift"><rect x="26" y="9" width="62" height="77" rx="5" transform="rotate(-12 57 48)"/>
+<rect class="paper" x="43" y="13" width="64" height="73" rx="4"/>
+<path class="ink" d="M49 68V21h52v47Z"/><path d="m51 57 15-17 14 15 9-12 10 11" stroke="white"/><circle cx="85" cy="32" r="5" stroke="none" fill="white"/></g>
+<path d="M102 49v30H65M72 88V57h41" stroke="#f7f6f2" stroke-width="8"/><path stroke-width="3" d="M102 49v30H65M72 88V57h41"/>
+</svg><span class="kicker">03</span>
+</div>
+<h3><span lang="zh-Hans">就地编辑</span><span lang="en">Quick edits</span></h3>
+<p><span lang="zh-Hans">选中照片、视频、音频或 PDF，连按两次 Option。移除图片背景、截取音视频、制作 GIF，或给 PDF 签名和遮盖信息。编辑结果另存副本。</span><span lang="en">Double-tap Option on photos, videos, audio or PDFs. Remove a background, trim a recording, make a GIF, or sign and redact a PDF. Edits are saved as copies.</span></p>
+</li>
+<li>
+<div class="figure" aria-hidden="true">
+<svg viewBox="0 0 135 98">
+<rect x="8" y="64" width="113" height="24" rx="8"/>
+<rect x="17" y="70" width="12" height="12" rx="3" class="dust"/><rect x="36" y="70" width="12" height="12" rx="3" class="dust"/><rect x="55" y="70" width="12" height="12" rx="3" class="ink"/>
+<rect x="74" y="70" width="12" height="12" rx="3" class="dust"/><rect x="93" y="70" width="12" height="12" rx="3" class="dust"/>
+<g class="lift"><path class="paper" d="M8 10h112v43H67l-6 6-6-6H8Z"/>
+<rect x="14" y="16" width="47" height="30" rx="3" class="ink"/><rect x="67" y="16" width="47" height="30" rx="3"/><path d="M67 25h47M73 31h14M73 37h25"/></g>
+</svg><span class="kicker">04</span>
+</div>
+<h3><span lang="zh-Hans">程序坞窗口查找</span><span lang="en">Dock previews</span></h3>
+<p><span lang="zh-Hans">指针停在程序坞中的应用图标上，按标题筛选它的窗口，包括已最小化的窗口。也可以拖着文件悬停，把目标窗口调到前面。</span><span lang="en">Hover over an app in the Dock and filter its windows by title, including minimized ones. Drag a file over a preview to bring that window forward.</span></p>
+</li>
+<li>
+<div class="figure" aria-hidden="true">
+<svg viewBox="0 0 135 98">
+<rect x="6" y="10" width="118" height="17" rx="6"/><path d="M13 18h5m6 0h12m7 0h8m7 0h6M104 18h12"/>
+<g class="lift"><rect x="26" y="34" width="94" height="42" rx="9" class="ink"/>
+<g stroke="#f7f6f2"><circle cx="44" cy="55" r="8"/><path d="M44 50v5h4m15-6h14q2 0 2 2v8q0 2-2 2H63Zm19 4v4m-16-5v6m4-6v6M93 52q8-7 16 0m-13 4q5-4 10 0m-7 4q2-2 4 0"/></g></g>
+<path d="m82 16 4 4 4-4m-8 6 4 4 4-4" stroke-width="1.5"/>
+<path class="dust" d="M27 85h67"/>
+</svg><span class="kicker">05</span>
+</div>
+<h3><span lang="zh-Hans">菜单栏收纳</span><span lang="en">Menu bar organizer</span></h3>
+<p><span lang="zh-Hans">搜索常用的菜单栏应用，展开原菜单。在系统允许时，用分隔线收起不常用的图标。悬停可查看时区、电量或音频输出。</span><span lang="en">Search for a menu bar app and open its original menu. Where macOS permits, group less-used icons behind a divider. Hover to check a second time zone, power or audio output.</span></p>
+</li>
+<li>
+<div class="figure" aria-hidden="true">
+<svg viewBox="0 0 135 98">
+<rect x="8" y="12" width="105" height="74" rx="8"/><path d="M10 27h100M16 20h1m6 0h1m6 0h1M19 41h27M19 48h36M19 55h22" class="dust"/>
+<g class="lift"><rect x="66" y="6" width="55" height="77" rx="8" class="ink"/>
+<g stroke="#f7f6f2"><rect x="74" y="15" width="39" height="10" rx="4"/><rect x="74" y="33" width="16" height="16" rx="3"/>
+<rect x="97" y="33" width="16" height="16" rx="3"/><rect x="74" y="56" width="16" height="16" rx="3"/><rect x="97" y="56" width="16" height="16" rx="3"/></g></g>
+</svg><span class="kicker">06</span>
+</div>
+<h3><span lang="zh-Hans">截图与隔空投送侧边架</span><span lang="en">Screenshot &amp; AirDrop shelf</span></h3>
+<p><span lang="zh-Hans">从菜单栏把剪贴板图片存成 PNG。开启自动收集后，新截图和系统可识别的隔空投送文件会出现在屏幕边缘。按文件名搜索，也可开启本机文字识别，选中后按空格预览，或直接拖到应用中。</span><span lang="en">Save a clipboard image as a PNG from the menu bar. Opt in to collect new screenshots and recognized AirDrop files at the screen edge. Search by name or opt in to on-device text recognition. Press Space to preview.</span></p>
+</li>
+</ol>
+<div class="shortcut">
+<div class="keys" aria-hidden="true"><kbd>⌥</kbd><kbd>⌥</kbd></div>
+<p><span lang="zh-Hans">默认快捷键是连按两次 Option。你也可以在设置中改为双击 Control、双击 Command 或 Control + Option + 空格。</span><span lang="en">Double-tap Option by default. In Settings, switch to double Control, double Command or Control + Option + Space.</span></p>
+</div>
+</section>
+<section class="setup" id="setup"><div class="wrap split">
+<div><span class="kicker">0.2.1 &nbsp;·&nbsp; BETA</span>
+<h2><span lang="zh-Hans">安装与使用</span><span lang="en">Get started</span></h2>
+<p class="about"><span lang="zh-Hans">日常使用请下载 Mac 版。需要 macOS 14 或更高版本，支持 Apple 芯片和 Intel，无需安装 Xcode。</span><span lang="en">For everyday use, download the Mac app. It runs on Apple silicon and Intel Macs with macOS 14 or later. No Xcode needed.</span></p>
+<div class="download-file">
+<a class="under" href="./SHA256SUMS.txt"><span lang="zh-Hans">查看 SHA-256 校验值</span><span lang="en">View SHA-256 checksums</span></a>
+</div>
+</div>
+<ol class="instructions">
+<li><div>
+<h3><span lang="zh-Hans">把浮光放进「应用程序」</span><span lang="en">Move PaneFlow to Applications</span></h3>
+<p><span lang="zh-Hans">解压 <code>PaneFlow-Mac.zip</code>，把 <code>PaneFlow.app</code> 拖到「应用程序」再打开。更新前，先从菜单栏退出旧版。</span><span lang="en">Unzip <code>PaneFlow-Mac.zip</code>, drag <code>PaneFlow.app</code> into Applications, then open it. If updating, quit the old version in the menu bar first.</span></p><p><span lang="zh-Hans">测试版只做了本地临时签名，没有 Developer ID 签名和 Apple 公证。遇到拦截，请保留系统保护，无法确认来源时请勿运行。<a class="under" href="https://support.apple.com/zh-cn/102445">Apple 说明 ↗</a></span><span lang="en">This beta is signed locally, without Developer ID or Apple notarization. Keep macOS protections on. If you cannot verify the source, do not run it. <a class="under" href="https://support.apple.com/en-us/102445">Apple guidance ↗</a></span></p>
+<details id="build"><summary><span lang="zh-Hans">想自己编译？查看源码安装步骤</span><span lang="en">Prefer to build from source?</span></summary><p><span lang="zh-Hans">请在支持 Xcode 26 或更高版本的 Mac 上安装完整版 Xcode，首次打开并完成设置。需要 macOS 26 或更高版本的 SDK。仅装命令行工具可能缺少 SwiftUI 组件。</span><span lang="en">Install full Xcode 26 or later on a compatible Mac and finish first-launch setup. The macOS 26+ SDK is required. Standalone command line tools may lack SwiftUI components.</span></p><p><span lang="zh-Hans">完整解压 <code>PaneFlow-Source.zip</code>。检查源码并确认可信后，双击 <code>Build PaneFlow.command</code>。自检通过后，把访达选中的应用拖进「应用程序」。脚本也可能被系统拦截。</span><span lang="en">Extract all of <code>PaneFlow-Source.zip</code>. Review the code. If you trust it, double-click <code>Build PaneFlow.command</code>. After the checks, drag the selected app into Applications. macOS may also block scripts.</span></p><p><span lang="zh-Hans">也可在源码目录运行 <code>./build.sh --check</code>。若未找到工具，请在 Xcode 的「设置 → 位置」中选择命令行工具。通过后运行 <code>./build.sh</code> 和 <code>./test.sh --self-test</code>。应用在 <code>.build/PaneFlow.app</code>。</span><span lang="en">From the source directory, run <code>./build.sh --check</code>. If needed, select Command Line Tools in Xcode → Settings → Locations. Run <code>./build.sh</code>, then <code>./test.sh --self-test</code>. The app is in <code>.build/PaneFlow.app</code>.</span></p></details>
+</div></li>
+<li><div><h3><span lang="zh-Hans">从菜单栏打开浮光</span><span lang="en">Find PaneFlow in the menu bar</span></h3>
+<p><span lang="zh-Hans">启动后点菜单栏的斜纹图标，在「通用」中拖动分隔线试试分屏。预览和手动编辑文件都无需辅助功能。要移动实际窗口时再授权，点「套用到窗口」即可。</span><span lang="en">Click the striped menu bar icon. In General, drag the divider to preview a split. Preview and manual editing work without Accessibility. Grant it when you want to arrange real windows, then click Apply to windows.</span></p>
+</div></li>
+<li><div><h3><span lang="zh-Hans">试试「左一右二」</span><span lang="en">Try a three-window layout</span></h3>
+<p><span lang="zh-Hans">在同一个桌面上打开三个可调整大小的普通窗口，从菜单选择「左一右二」。把指针放在接缝上，拖动调整宽度。要回到之前的位置，选择「撤销布局」。</span><span lang="en">Open three resizable windows on the same desktop. Choose Large left, two right, then drag a divider to adjust the width. Choose Undo layout to restore the previous positions.</span></p>
+<p><span lang="zh-Hans">排好后，可以从菜单保存最近一组布局。下次先打开相应的应用和窗口，再从菜单套用方案。换了显示器，窗口也会按可用空间调整比例。</span><span lang="en">Save the last group from the menu. Next time, open the apps and windows first, then apply the saved layout. The group scales to the available space on your display.</span></p>
+<p><span lang="zh-Hans">想让某个应用保持原位？在「窗口组合」的「不参与排列的应用」中选中它。浮光会跳过它的吸附和排列，你仍可通过程序坞切换它的窗口。</span><span lang="en">To keep an app in place, select it under Excluded apps in the Windows settings. PaneFlow skips that app when snapping or arranging windows. You can still switch its windows from the Dock.</span></p>
+</div></li>
+</ol>
+</div></section>
+<section class="wrap split permissions" id="privacy">
+<div>
+<span class="kicker"><span lang="zh-Hans">系统设置 / 隐私与安全性</span><span lang="en">System Settings / Privacy &amp; Security</span></span>
+<h2><span lang="zh-Hans">隐私与权限</span><span lang="en">Privacy &amp; permissions</span></h2>
+<p class="about"><span lang="zh-Hans">浮光无需注册，没有广告和行为统计，也没有接收你文件的服务器。窗口排列、识字和编辑在你的 Mac 上完成。可以先试分屏预览或从菜单编辑文件，两项都无需辅助功能。</span><span lang="en">No account, ads or usage tracking. PaneFlow has no upload server. Layouts, text recognition and edits run on your Mac. Try a split preview or edit a file from the menu without granting Accessibility.</span></p>
+<p class="about"><span lang="zh-Hans">在「系统设置 → 隐私与安全性」中可随时撤销授权。菜单栏的「暂停自动操作」会停止全局快捷键监听和布局同步。</span><span lang="en">Revoke access in System Settings → Privacy &amp; Security. Pause automation from the menu bar to stop global shortcut monitoring and layout sync.</span></p>
+<div class="download-file"><a class="under" href="https://github.com/LCOMMA/PaneFlow/blob/main/PRIVACY.md"><span lang="zh-Hans">阅读隐私说明 ↗</span><span lang="en">Read the privacy notes ↗</span></a></div>
+</div>
+<dl>
+<div><dt><span lang="zh-Hans">窗口与快捷键</span><span lang="en">Windows &amp; shortcuts</span></dt><dd><span lang="zh-Hans">辅助功能允许移动窗口和识别指针下的项目。快捷键检测不保存输入文字。另授屏幕录制权限才会抓取程序坞窗口和菜单栏图标的静态预览。</span><span lang="en">Accessibility lets the app move windows and identify items under the pointer. Shortcut detection does not log what you type. Optional Screen Recording allows still previews of Dock windows and menu icons.</span></dd></div>
+<div><dt><span lang="zh-Hans">截图与剪贴板</span><span lang="en">Screenshots &amp; clipboard</span></dt><dd><span lang="zh-Hans">自动收集截图、隔空投送和侧边架识字默认关闭。只在你选择保存时读取剪贴板图片。识字复制会把结果放入系统剪贴板。</span><span lang="en">Screenshot and AirDrop collection and shelf text recognition start off. Clipboard images are read only when you save one. Copying recognized text puts it on the system clipboard.</span></dd></div>
+<div><dt><span lang="zh-Hans">文件与手写签名</span><span lang="en">Files &amp; signatures</span></dt><dd><span lang="zh-Hans">编辑通常生成副本，移动与重命名会改动原件。手写签名默认不记住，可选保留至退出。已导出的 PDF 仍包含签名。</span><span lang="en">Most edits create copies. Moving and renaming change originals. Reusing a drawing is opt-in and lasts only until quit. Exported PDFs retain the signature.</span></dd></div>
+<div><dt><span lang="zh-Hans">跨 Mac 同步</span><span lang="en">Sync across Macs</span></dt><dd><span lang="zh-Hans">默认关闭。开启后会在指定目录写入布局名、应用标识、顺序、位置和历史版本。目录服务负责传输，浮光不另加密。请选私人目录。</span><span lang="en">Off by default. Layout names, app IDs, order, positions and history go to a folder you choose. Its provider handles transfer. Use a private folder as PaneFlow adds no encryption.</span></dd></div>
+<div><dt><span lang="zh-Hans">额外权限</span><span lang="en">Optional integrations</span></dt><dd><span lang="zh-Hans">浏览文件夹可能触发文件访问提示。显示下一场会议需日历完整访问，浮光只读。Wi-Fi 名称需定位，耳机电量可能需蓝牙。访达、播放器与 iWork 可能需自动化。</span><span lang="en">Folders can require file access. Calendar asks for full access to show the next event. PaneFlow only reads events. Wi-Fi names use Location, battery details may need Bluetooth, and Finder, players and iWork may need Automation.</span></dd></div>
+<div><dt><span lang="zh-Hans">这个下载页</span><span lang="en">This website</span></dt><dd><span lang="zh-Hans">网页在浏览器中保存语言偏好，不要求上传文件。网站托管方可能处理 IP 地址等常规访问数据。打开 GitHub 或 Apple 链接时适用各自的隐私政策。</span><span lang="en">This page saves the language choice in your browser and requires no file uploads. The host may process normal request data such as IP addresses. GitHub and Apple handle visits under their own policies.</span></dd></div>
+</dl>
+</section>
+<section class="wrap split faq" id="faq">
+<div><h2><span lang="zh-Hans">常见问题</span><span lang="en">FAQ</span></h2></div>
+<div>
+<details>
+<summary><span lang="zh-Hans">可以在 iPhone 上使用吗？</span><span lang="en">Does it run on iPhone?</span></summary>
+<p><span lang="zh-Hans">可以在手机上观看教程和浏览说明。应用仅适用于 Mac，请在运行 macOS 14 或更高版本的电脑上下载安装。</span><span lang="en">You can read this guide and watch the videos on a phone. Download and run the app on a Mac with macOS 14 or later.</span></p>
+</details>
+<details>
+<summary><span lang="zh-Hans">为什么 macOS 提示无法验证应用？</span><span lang="en">Why might macOS block this app?</span></summary>
+<p><span lang="zh-Hans">0.2.1 测试版采用本地临时签名，未经 Apple 公证。校验值可以比对文件是否一致，无法替代 Apple 公证。若无法确认来源，请勿运行。你也可以先检查源码，再决定是否<a class="under" href="#build">自行编译</a>。</span><span lang="en">Version 0.2.1 beta is signed ad hoc and has no Apple notarization. A checksum helps compare files but cannot replace notarization. If you cannot verify the source, do not run the app. You can inspect the code before deciding whether to <a class="under" href="#build">build it</a>.</span></p>
+</details>
+<details>
+<summary><span lang="zh-Hans">为什么有些窗口不能拼合？</span><span lang="en">Why won’t some windows snap?</span></summary>
+<p><span lang="zh-Hans">请检查辅助功能授权，确认自动操作未暂停。先用同一桌面的普通窗口测试。全屏窗口、固定尺寸的对话框和部分自定义界面可能不支持调整，应用自身的最小尺寸也会限制分割比例。</span><span lang="en">Check Accessibility and make sure automation is running. Try regular windows on the same desktop. Full-screen windows, fixed dialogs and custom interfaces may not support resizing. Each app’s minimum width and height can limit the split.</span></p>
+</details>
+<details>
+<summary><span lang="zh-Hans">布局方案会保存窗口标题吗？</span><span lang="en">Does a saved layout store window titles?</span></summary>
+<p><span lang="zh-Hans">不会。方案记录布局名称、应用标识、同一应用的窗口顺序和位置尺寸，不含窗口标题或文件路径。套用方案时，浮光按各应用的前后窗口顺序匹配。请先把需要的窗口调到前面。</span><span lang="en">No. Layouts contain names you choose, app identifiers, window order, positions and sizes. Window titles and file paths are excluded. PaneFlow matches windows from front to back. Bring the windows you want to the front first.</span></p>
+</details>
+<details>
+<summary><span lang="zh-Hans">关闭跨 Mac 同步会删除布局吗？</span><span lang="en">Does disconnecting sync erase my layouts?</span></summary>
+<p><span lang="zh-Hans">不会。在「智能布局」里点「撤销授权」会停止这台 Mac 的同步，历史版本仍保留在同步文件夹。启用期间，浮光每 20 秒检查一次更改。你也可以点「立即同步」，另一台 Mac 收到更新的时间取决于同步服务。</span><span lang="en">No. Choose Disconnect in Smart layouts to stop syncing this Mac. Revision history stays in the folder. While enabled, PaneFlow checks for changes every 20 seconds. You can also click Sync Now. Delivery to the other Mac depends on your sync service.</span></p>
+</details>
+<details>
+<summary><span lang="zh-Hans">如何暂时关闭自动操作？</span><span lang="en">Can I pause automatic actions?</span></summary>
+<p><span lang="zh-Hans">打开浮光的菜单栏菜单，选择「暂停自动操作」，需要时再恢复。也可以选择「专注 30 分钟后自动恢复」，让浮光半小时后自行恢复。</span><span lang="en">Choose Pause automation in the menu bar and resume when you’re ready. Select Pause for 30 minutes to have PaneFlow start again automatically.</span></p>
+</details>
+<details>
+<summary><span lang="zh-Hans">我的文件保存在什么地方？</span><span lang="en">Where do my files go?</span></summary>
+<p><span lang="zh-Hans">编辑生成的副本会出现在原件旁边。重命名会直接更改原文件名，拖放则依据操作移动或复制。侧边架默认保存在 <code>~/Pictures/PaneFlow</code>。自动收集需手动开启，请在设置中确认选择了复制还是移动。</span><span lang="en">Edits create copies beside the original. Rename changes the filename itself. Drops move or copy files according to the chosen action. The shelf uses <code>~/Pictures/PaneFlow</code>. Automatic collection is opt-in. Check whether you selected copy or move.</span></p>
+</details>
+<details>
+<summary><span lang="zh-Hans">源码可以再发布吗？</span><span lang="en">Can I redistribute the source?</span></summary>
+<p><span lang="zh-Hans">可以。浮光采用 <a class="under" href="https://github.com/LCOMMA/PaneFlow/blob/main/LICENSE">MIT 许可证</a>。可以修改、商用和再发布，请保留原版权及许可声明。</span><span lang="en">Yes. You may modify, sell and redistribute PaneFlow under the <a class="under" href="https://github.com/LCOMMA/PaneFlow/blob/main/LICENSE">MIT License</a>. Keep the copyright and license notices.</span></p>
+</details>
+</div>
+</section>
+</main>
+<footer>
+<div class="wrap foot">
+<a href="#home" class="brand"><img src="./PaneFlow.svg" width="40" alt=""><span class="lockup"><b lang="zh-Hans">浮光</b><img class="wordmark" src="./Wordmark.svg" alt="PaneFlow" width="143" height="16"></span></a>
+<nav><a href="#download"><span lang="zh-Hans">下载</span><span lang="en">Download</span></a><a href="#watch"><span lang="zh-Hans">教程</span><span lang="en">Guides</span></a><a href="#setup"><span lang="zh-Hans">安装</span><span lang="en">Install</span></a><a href="#privacy"><span lang="zh-Hans">隐私</span><span lang="en">Privacy</span></a><a href="https://github.com/LCOMMA/PaneFlow">GitHub ↗</a><a href="./SHA256SUMS.txt">SHA-256</a></nav>
+</div>
+</footer>
+<script>
+function openBuild(){if(location.hash==='#build')document.querySelector('#build').open=true}
+openBuild();
+window.addEventListener('hashchange',openBuild);
+const root=document.documentElement;
+const language=document.querySelector('#language');
+const movie=document.querySelector('#movie');
+const message=document.querySelector('#player-note');
+const chapters=[...document.querySelectorAll('[data-movie]')];
+// Match the rendered animations. Keep a second, legible line outside the native controls.
+const cueData={
+  windows:[
+    [0,'拖动标题栏，靠近另一个窗口后松手','Drag the title bar toward another window and release'],
+    [3.2,'把第三个窗口吸附到右侧窗口下方','Snap the third window below the one on the right'],
+    [6.18,'拖动中缝，两侧一起调整','Drag the divider to resize both sides'],
+    [9.06,'点黄色按钮，整组最小化','Click the yellow button to minimize the group'],
+    [11.44,'恢复一个窗口，整组回到原位','Restore one window to bring back the whole group']
+  ],
+  folders:[
+    [0,'在访达中拖动文件','Drag a file in Finder'],
+    [1.82,'停在文件夹上，先别松手','Hover over the folder without releasing'],
+    [3.57,'移到「夏季画册」，展开下一层','Hover over Summer Album to open the next column'],
+    [5.42,'在「定稿」上松手，移动文件','Release over Final to move the file'],
+    [7.69,'想放回原处？点「撤销」','Click Undo to return the file to its original folder'],
+    [10.04,'文件已回到桌面','The file is back on the desktop']
+  ],
+  editor:[
+    [0,'选中图片，连按两次 Option 键','Select an image and press Option twice'],
+    [2.52,'点「更多」，选择「裁剪」','Click More, then choose Crop'],
+    [5.08,'选择 1:1，预览正方形构图','Choose 1:1 to preview a square crop'],
+    [7.42,'点「裁剪」，保存一份副本','Click Crop to save a new copy'],
+    [9.75,'副本与原图保存在同一文件夹','The copy appears next to the original']
+  ]
+};
+const cue=document.querySelector('#movie-cue');
+function cueAtCurrentTime(){
+  const active=chapters.find(item=>item.getAttribute('aria-pressed')==='true');
+  const steps=cueData[active.dataset.movie];
+  const time=movie.currentTime||0;
+  let i=0;
+  while(i+1<steps.length&&steps[i+1][0]<=time)i++;
+  const text=steps[i][root.lang==='en'?2:1];
+  if(cue.lastElementChild?.textContent===text)return;
+  const count=document.createElement('b'),words=document.createElement('span');
+  count.textContent=(i+1)+' / '+steps.length;
+  words.textContent=text;
+  cue.replaceChildren(count,words);
+}
+movie.addEventListener('timeupdate',cueAtCurrentTime);
+movie.addEventListener('seeked',cueAtCurrentTime);
+function labelVideo(){
+  const active=chapters.find(item=>item.getAttribute('aria-pressed')==='true');
+  movie.setAttribute('aria-label',active.querySelector('strong [lang="'+root.lang+'"]').textContent);
+  cueAtCurrentTime();
+}
+function localize(){
+  const english=root.lang==='en';
+  language.setAttribute('aria-label',english?'切换到简体中文':'Switch to English');
+  document.querySelector('#language-name').textContent=english?'简体中文':'English';
+  document.title=english?'PaneFlow · Mac menu bar utility':'浮光 PaneFlow · Mac 桌面工具';
+  labelVideo();
+}
+localize();
+language.addEventListener('click',()=>{
+  root.lang=root.lang==='en'?'zh-Hans':'en';
+  try{localStorage.setItem('pf.locale',root.lang)}catch(e){}
+  localize();
+});
+movie.addEventListener('error',()=>{message.hidden=false});
+movie.addEventListener('playing',()=>{message.hidden=true});
+chapters.forEach(button=>button.addEventListener('click',()=>{
+  if(button.getAttribute('aria-pressed')!=='true'||movie.error){
+    movie.pause();
+    const file='./'+button.dataset.movie;
+    movie.poster=file+'.jpg';
+    movie.src=file+'.mp4';
+    document.querySelector('#watch-file').href=file+'.mp4';
+    message.hidden=true;
+    chapters.forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+    labelVideo();
+    movie.load();
+  }else if(movie.ended){movie.currentTime=0}
+  movie.play().catch(err=>{if(err.name!=='AbortError')message.hidden=false});
+  const bounds=movie.getBoundingClientRect();
+  if(bounds.top<0||bounds.bottom>innerHeight)movie.scrollIntoView({block:'center'});
+}));
+</script>
+</body>
+</html>
