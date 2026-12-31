@@ -6,9 +6,41 @@ English · [简体中文](README.md)
 
 [Download for Mac](https://paneflow.primhoneydew.chatgpt.site/) · [Watch the guides](https://paneflow.primhoneydew.chatgpt.site/#watch) · [Privacy](PRIVACY.md#english) · [MIT](LICENSE)
 
-I wanted to resize two windows by dragging just one edge. Then I wondered if I could open nested folders without letting go of a file. That’s how PaneFlow started.
+## How PaneFlow happened
 
-A native menu bar utility targeting macOS 14 and later. This independent implementation takes inspiration from a [window demo](https://x.com/iamdavidoti/status/2138235111103770871) and the [public MorphGlass documentation](https://morphglass.app/docs). It is unaffiliated with that product. Its code, footage and brand assets are not bundled.
+A few days ago, I was scrolling through X when I came across [this demo from @iamdavidoti](https://x.com/iamdavidoti/status/2138235111103770871). My first thought was, “Damn, [MorphGlass](https://morphglass.app/) looks handy.”
+
+Then I clicked through and saw it was a paid app.
+
+Totally fair to charge for it. I’m just cheap. 🤣
+
+I’ve been pretty hooked on vibe coding lately, and I was curious how far I could get with AI. So I sent Codex the post and the product page and asked,
+
+“Hey, think you could build me something like this?”
+
+Somehow, a few hours went by.
+
+My part was mostly coming up with oddly specific requests, pointing out things that bugged me, and asking the same question over and over:
+
+**“Is that really the best you can do?”**
+
+Along the way, I threw in a few things I’d always wanted on my own Mac. And that’s how PaneFlow happened.
+
+Did I actually save any money? Between the tokens and the hours I put in, I’ve decided I’m happier not doing the math.
+
+Anyway, I’d already built it, so I figured I might as well open-source it. It’s free. Give it a spin, and if you spot something you’d like to improve, I’d love a hand. 🫡
+
+### A little credit where it’s due
+
+Thanks to David Oti ([@iamdavidoti](https://x.com/iamdavidoti)) for sharing that demo. [MorphGlass](https://morphglass.app/) was the main inspiration for this project. I really like how much thought went into the little details of moving and resizing windows on a Mac.
+
+PaneFlow is my own vibe coding experiment. It’s independent of MorphGlass.
+
+If you like the design, please [check out the original and support its creator](https://morphglass.app/).
+
+---
+
+PaneFlow is a native Mac menu bar app for tiling windows, dropping files into folders and editing files in place. I also referred to the [public MorphGlass docs](https://morphglass.app/docs). PaneFlow doesn’t include any MorphGlass code, footage or brand assets.
 
 > **Start with a split preview.** The download targets macOS 14 or later, no Xcode required. This beta has no Apple notarization and may be blocked. Building it requires Xcode 26 or later.
 

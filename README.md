@@ -6,9 +6,41 @@
 
 [下载 Mac 版](https://paneflow.primhoneydew.chatgpt.site/) · [三段操作示范](https://paneflow.primhoneydew.chatgpt.site/#watch) · [隐私说明](PRIVACY.md) · [MIT](LICENSE)
 
-我只是想让两个窗口挨在一起的时候，拖一下中间那条缝，两边就都调好了。后来又想，拖着文件的时候，能不能顺手把下一层文件夹打开？浮光就是这样一点点做出来的。
+## 关于这个项目是怎么诞生的
 
-适用于 macOS 14 及以上的原生菜单栏工具。独立实现，交互参考[窗口演示](https://x.com/iamdavidoti/status/2138235111103770871)与 [MorphGlass 的公开功能说明](https://morphglass.app/docs)。两个项目之间没有隶属关系。安装包不包含参考产品的代码、视频或商标素材。
+前几天刷 X，偶然刷到了 [@iamdavidoti 的这条推文](https://x.com/iamdavidoti/status/2138235111103770871)，觉得 [MorphGlass](https://morphglass.app/) 这个 Mac 效率工具还蛮屌的。
+
+点进去看了一下，发现是付费软件。
+
+倒也不是人家收费有什么问题，单纯是我这个人比较抠门。🤣
+
+刚好最近沉迷于 Vibe Coding，也很好奇现在的 AI 到底能做到什么程度，于是我就把推文和产品官网丢给了 Codex。
+
+「这个你能不能也帮我做一个？」
+
+然后就莫名其妙折腾了几个小时。
+
+期间我主要负责提出一些奇奇怪怪的需求、挑毛病，以及不断地问它：
+
+**「这是你能做到最好的吗？」**
+
+顺便也加了一些自己平常使用 Mac 时想要的功能。于是，PaneFlow 就这么诞生了。
+
+至于有没有省到钱，考虑到消耗的 Token 和时间成本，我决定暂时不去面对这个问题。
+
+反正都做出来了，干脆免费开源，有需要的朋友可以拿去用，也欢迎大家一起改进。🫡
+
+### 灵感来源与致谢
+
+感谢 David Oti（[@iamdavidoti](https://x.com/iamdavidoti)）分享的演示。本项目的主要灵感来自 [MorphGlass](https://morphglass.app/)，非常喜欢原作者对于 macOS 交互体验的设计和思考。
+
+PaneFlow 是一次个人的 Vibe Coding 实验，与原产品没有官方关联。
+
+如果你喜欢原作者的设计，也欢迎去了解和支持[他的作品](https://morphglass.app/)。
+
+---
+
+PaneFlow 是一款原生 Mac 菜单栏工具，支持窗口拼合、文件投放和就地编辑。交互设计参考了 [MorphGlass 的公开功能说明](https://morphglass.app/docs)。安装包不包含原产品的代码、视频或商标素材。
 
 > **先试试分屏。** 用下载版只需 macOS 14 或更高版本，无需 Xcode。测试版还没有 Apple 公证，系统可能拦截。源码编译需 Xcode 26 或更高版本。
 
